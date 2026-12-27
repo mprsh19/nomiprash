@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<!--
+  NomiPrash
+  Copyright 2026 M.Prash. Lisensi Apache 2.0, lihat LICENSE dan NOTICE.
+  SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>NomiPrash</title>
+<meta name="description" content="Estimasi ukuran nominal dan suaian ISO 286 dari hasil ukur lubang dan poros. Estimate the nominal size and ISO 286 fit from hole and shaft measurements.">
+<meta name="author" content="M.Prash">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="nomiprash-icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Jost";src:url(fonts/jost-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Spline Sans Mono";src:url(fonts/spline-sans-mono-latin-wght-normal.woff2) format("woff2");font-weight:300 700;font-display:swap}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#101418);--low:light-dark(#f5f7fa,#191e24);--mid:light-dark(#ecedf5,#232a32);--high:light-dark(#e1e2e9,#38414c);
+  --ink:light-dark(#191c21,#eef1f5);--soft:light-dark(#404752,#b9c2ce);--rule:light-dark(#c0c7d4,#414b57);--edge:light-dark(#717783,#8c96a3);
+  --primary:light-dark(#005ea5,#9ccaff);--on:light-dark(#ffffff,#00315a);--brand:#1e84e0;--accent:#2db5f3;
+  --tint:light-dark(#eaf1ff,#12385c);--tintline:light-dark(#d3e4ff,#1f5487);--ontint:light-dark(#001c38,#d9e9ff);
+  --wall:light-dark(#d3e4ff,#1d4a78);--rod:light-dark(#bfe8fd,#14607f);--hole:light-dark(#eaf1ff,#143d66);--shaft:light-dark(#e4f3ff,#0f4560);--holeink:light-dark(#005ea5,#9ccaff);--shaftink:light-dark(#00658c,#8bd6ff);
+  --warn:light-dark(#fef3e2,#3b2a10);--onwarn:light-dark(#5c3000,#ffddb0);--error:light-dark(#ba1a1a,#ffb4ab);--lowink:light-dark(#8a4a00,#ffc777)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd,figure{margin:0}ul{padding:0;list-style:none}
+h1,h2,h3{font-family:Jost,"Century Gothic",system-ui,sans-serif;font-weight:600;line-height:1.2}
+h1{font-size:30px;text-wrap:balance}h1:focus{outline:none}h2{font-size:20px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border:1px solid var(--edge);border-radius:4px;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}
+.btn:hover{border-color:var(--primary);color:var(--primary)}.btn:disabled{opacity:.45;pointer-events:none}
+.main,.main:hover{background:var(--primary);border-color:var(--primary);color:var(--on)}
+.small{min-height:40px;padding:6px 14px;font-size:14px}
+.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:var(--primary);font-weight:600;font-size:15px}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+.soft{color:var(--soft);font-size:15px}.key{font-size:14px;color:var(--soft)}
+.err{color:var(--error);font-weight:600;font-size:15px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+
+header{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--rule)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 12px 0 16px;height:60px;max-width:1240px;margin:auto}
+#home{display:block;height:40px;padding:4px 0;overflow:hidden;flex:none;color:var(--ink)}#home svg{display:block;height:32px;width:auto;max-width:none}
+.tools{display:flex;align-items:center}
+.tools button{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:44px;padding:0 8px;border:0;background:none;color:var(--soft);font-size:14px;font-weight:600}
+.tools button:hover{color:var(--primary)}#theme [aria-pressed=true]{display:none}
+.lang{display:flex;align-items:center}.lang [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+nav{position:absolute;inset:100% 0 auto;display:none;background:var(--bg);border-bottom:1px solid var(--rule);padding:0 16px 8px}
+nav.open{display:grid}nav a{display:flex;align-items:center;min-height:50px;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}nav a:last-child{border:0}nav a[aria-current],nav a:hover{color:var(--primary)}
+
+.inner{max-width:1240px;margin:auto;padding-inline:16px}
+.page{display:grid;gap:16px;padding-block:28px 40px;align-content:start}.page>h2:not(:first-child){margin-top:24px}.page>.btn{justify-self:start}
+.wall{fill:var(--wall);stroke:var(--brand);stroke-width:1.5}.rod{fill:var(--rod);stroke:var(--shaftink);stroke-width:1.5}.over{fill:var(--primary)}
+.ghost{fill:none;stroke:var(--shaftink);stroke-width:1.5;stroke-dasharray:4 3}.dim{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.dash{stroke-dasharray:7 5;opacity:.55}
+.tick{fill:none;stroke:var(--on);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.thick{stroke-width:4.5}
+
+/* Beranda */
+.hero{border-bottom:1px solid var(--rule)}.hero .inner{display:grid;gap:20px;padding-block:32px 28px;align-items:center}
+.hero h1{font-size:clamp(34px,4.2vw,50px);line-height:1.08}.hero p{margin:12px 0 22px;font-size:17px;max-width:42ch;color:var(--soft)}
+figure svg{display:block;width:100%;height:auto}figcaption{font-size:14px;color:var(--soft);margin-top:4px}
+.art path{vector-effect:non-scaling-stroke}.art .body{stroke:var(--ink);stroke-width:2;stroke-linejoin:round}.art .cut{fill:url(#cut)}.art .steel{fill:var(--rod)}.art .bore{fill:var(--bg)}
+.art .thin{fill:none;stroke:var(--ink);stroke-width:1}.art .center{stroke-dasharray:18 5 4 5;opacity:.7}.art .head{fill:var(--ink)}
+.art text{fill:var(--ink)}.num{font:500 25px "Spline Sans Mono",ui-monospace,monospace}.lab{font:500 19px "Instrument Sans",system-ui,sans-serif}.art .fit{font:600 40px Jost,system-ui,sans-serif;fill:var(--primary)}
+.menu{display:grid;column-gap:40px}
+.menu a{display:grid;grid-template-columns:92px minmax(0,1fr) 20px;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none}
+.menu a>svg:first-child{width:92px;height:55px}.menu b{display:block;font:600 19px/1.25 Jost,system-ui,sans-serif}.menu span span{color:var(--soft);font-size:15px}.menu .i{color:var(--soft)}
+.menu a:hover b,.menu a:hover .i{color:var(--primary)}
+.exs{border-top:2px solid var(--ink)}
+.exs>*{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 18px;gap:0 10px;align-items:center;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;font-size:15px}
+.exs>div{padding:6px 0;font-size:13px;color:var(--soft);font-weight:600}.exs i{font:500 14px "Spline Sans Mono",ui-monospace,monospace;text-align:right}.exs>div span:nth-child(n+3){text-align:right}
+.exs .t{display:none}.exs b{font-weight:600}.exs .i{width:16px;color:var(--soft)}.exs button:hover b,.exs button:hover .i{color:var(--primary)}
+
+/* Input */
+#form{display:grid;gap:28px;padding:24px 16px 32px;max-width:1240px;margin:auto}
+.stack,.part,.reads,.setup{display:grid;gap:16px;align-content:start}
+.intro p{margin-top:4px;max-width:60ch}
+label,.label{display:block;font-size:14px;font-weight:600;color:var(--soft);margin-bottom:6px}
+input:not([type=checkbox]){width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--edge);border-radius:4px;background:var(--bg);font:500 17px "Spline Sans Mono",ui-monospace,monospace}
+input::placeholder{color:var(--edge);opacity:.75}input:focus{border-color:var(--primary)}
+input[aria-invalid=true]{border:2px solid var(--error)}
+.draw{display:block;width:100%;height:auto}.badge{fill:var(--primary)}.badget{fill:var(--on);font:600 13px "Instrument Sans",system-ui,sans-serif;text-anchor:middle}
+.pos{opacity:.8}.part[data-on="1"] .p1,.part[data-on="2"] .p2,.part[data-on="3"] .p3{opacity:1}.part[data-on="1"] .p1 .dim,.part[data-on="2"] .p2 .dim,.part[data-on="3"] .p3 .dim{stroke:var(--brand);stroke-width:4}
+.reads{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px}.reads>.link,.reads>.err{grid-column:1/-1;justify-self:start}.reads>.err:empty,.setup>.err:empty{display:none}
+.reads label{text-align:center;margin-bottom:2px}.reads input:not([type=checkbox]){padding-inline:4px;text-align:center;font-size:19px}
+.toolpick{border:1px solid var(--edge);border-radius:4px;overflow:hidden}
+.toolpick button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:46px;padding:5px 12px;border:0;border-bottom:1px solid var(--rule);background:var(--bg);font-weight:500;font-size:15px;text-align:left}
+.toolpick button:last-child{border:0}.toolpick svg{width:44px;height:28px;color:var(--soft)}.toolpick small{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.cond{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--edge);border-radius:4px;overflow:hidden}
+.cond button{min-height:46px;padding:4px;border:0;border-left:1px solid var(--rule);background:var(--bg);font-weight:500;font-size:15px;line-height:1.15}.cond button:first-child{border:0}
+:is(.toolpick,.cond) button:hover{background:var(--low)}:is(.toolpick,.cond) button:focus-visible{outline-offset:-3px}
+:is(.toolpick,.cond) [aria-pressed=true],:is(.toolpick,.cond) [aria-pressed=true]:hover{background:var(--primary);color:var(--on);font-weight:600}.toolpick [aria-pressed=true] :is(svg,small){color:var(--on)}
+.toolpick .rest span{grid-column:1/3}.toolpick .rest .i{width:20px;height:20px}.toolpick .rest[aria-expanded=true] .i{transform:rotate(180deg)}
+.std{max-width:240px}.std .cond{grid-template-columns:repeat(2,minmax(0,1fr))}.std+.soft{font-size:14px;margin-top:-8px}
+.trio{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,3fr);gap:8px;align-items:end}.trio label{font-size:13px}
+.wearhint{margin-top:6px;font-size:14px}
+.note{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:0 0 0 12px;border-radius:4px;background:var(--mid);font-size:15px}.note button{flex:none;padding-inline:12px}
+.pairs{border-top:1px solid var(--rule);padding-top:20px}.pairs .soft{margin-top:4px}
+.row{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px}
+.row.head{font-size:14px;font-weight:600;color:var(--soft);margin-top:14px}.row input:not([type=checkbox]){min-height:46px;padding-inline:10px}
+.row button{display:grid;place-items:center;height:44px;padding:0;border:0;background:none;color:var(--soft)}
+#pair-add{margin-top:6px}#clear{justify-self:start}
+details{border-block:1px solid var(--rule)}
+summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+details[open] summary .i,#more[aria-expanded=true] .i{transform:rotate(180deg)}
+.adv{padding:4px 0 20px;display:grid;gap:16px}
+.fits{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:0 8px;margin-top:8px}
+.fits label{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;font-weight:500;font-size:16px;color:var(--ink)}.fits input{width:18px;height:18px;accent-color:var(--primary)}
+
+/* Hasil */
+.result{display:grid;gap:16px;align-content:start}.card{display:grid;gap:16px;align-content:start}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.cap{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+#head{font-size:36px;line-height:1.15;font-variant-numeric:tabular-nums}#head span{white-space:nowrap}
+.conf{text-align:right;flex:none}#conf{font:600 36px/1.15 Jost,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--primary)}#conf.low{color:var(--lowink)}
+.levels{border-top:2px solid var(--ink)}.levels div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 56px;gap:8px;align-items:center;min-height:42px;padding:4px 0;border-bottom:1px solid var(--rule)}
+.levels dt{color:var(--soft);font-size:15px}.levels dd{font-weight:600}.levels dd:last-child{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.levels svg{width:39px;height:26px;vertical-align:middle;margin-right:8px}.levels .flag{color:var(--lowink)}.levels .flag dt{color:inherit;font-weight:600}
+.others button{display:grid;grid-template-columns:86px minmax(0,1fr) 48px;gap:10px;align-items:center;width:100%;min-height:44px;padding:4px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;font-weight:600}
+.others.wide button{grid-template-columns:120px minmax(0,1fr) 48px}
+.others s{height:12px;background:var(--mid);text-decoration:none}.others u{display:block;height:100%;background:var(--edge)}.others [aria-pressed=true] u{background:var(--primary)}.others [aria-pressed=true],.others button:hover{color:var(--primary)}
+.others i{font-style:normal;font-weight:500;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.notes{display:grid;gap:8px;font-size:15px}
+#answer{display:grid;gap:8px}.panel{display:grid;gap:10px}
+.panel h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:17px}.panel h3 span{font:500 13px "Instrument Sans",system-ui,sans-serif;color:var(--soft)}
+.chart{display:block;width:100%;height:270px}
+.chart text{font:500 13px "Spline Sans Mono",ui-monospace,monospace;fill:var(--soft)}
+.chart .t{font:600 15px "Instrument Sans",system-ui,sans-serif;fill:var(--ink)}.chart .h{font-weight:600;fill:var(--holeink)}.chart .p{font-weight:600;fill:var(--shaftink)}
+#limits{font-size:15px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px 16px;padding-top:12px;border-top:1px solid var(--rule)}.nums dt{font-size:13px;color:var(--soft)}.nums dd{font-weight:600;font-variant-numeric:tabular-nums}
+.warn{padding-top:12px;border-top:1px solid var(--rule);font-size:14px;color:var(--soft)}
+.dock{position:fixed;inset:auto 0 0;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--rule)}
+
+/* Cara pakai, daftar suaian, tentang */
+.how{display:grid;border-top:1px solid var(--rule)}.how article{display:grid;gap:14px;padding:20px 0;border-bottom:1px solid var(--rule);align-items:center}.how p{color:var(--soft);margin-top:4px}
+.pane{display:grid;gap:10px;align-items:center;max-width:380px;width:100%}
+.mock{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mock i{padding:11px 0;border:1px solid var(--edge);border-radius:4px;font:500 18px "Spline Sans Mono",ui-monospace,monospace;text-align:center}
+.icons{grid-template-columns:repeat(3,minmax(0,1fr));color:var(--holeink)}.icons svg{width:100%;height:60px}
+.read svg{display:block;width:100%;height:auto}.read .big{font:600 44px Jost,system-ui,sans-serif;fill:var(--ink)}.read .cl{font:500 15px "Instrument Sans",system-ui,sans-serif;fill:var(--soft)}
+.two{display:grid;gap:32px;margin-top:20px}.mean,.kinds{margin-top:10px;border-top:1px solid var(--rule)}
+.mean li,.kinds li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;min-height:56px;padding:8px 0;border-bottom:1px solid var(--rule)}.mean b{font:600 20px/1.2 Jost,system-ui,sans-serif}.kinds b{display:block;font-weight:600}.kinds span span{color:var(--soft)}.kinds svg{width:66px;height:44px}
+.bars{display:grid;gap:10px;max-width:760px}.bars dd{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:8px}.bars i{height:14px;background:var(--primary)}.bars b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.limits{max-width:68ch}
+.cat{display:grid;gap:28px}.nom{max-width:300px}.nom .cond{grid-template-columns:repeat(2,minmax(0,1fr))}
+.group h2{display:flex;align-items:center;gap:10px;font-size:17px}.group svg{width:45px;height:30px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:1px;margin-top:9px;padding-inline:1px}
+.chips button{min-height:44px;padding:4px;border:0;box-shadow:0 0 0 1px var(--rule);background:var(--bg);font-weight:500;font-size:15px}.chips button:hover{background:var(--low)}.chips button:focus-visible{z-index:1;outline-offset:-3px}.chips [aria-pressed=true],.chips [aria-pressed=true]:hover{background:var(--primary);color:var(--on);font-weight:600}
+#cat-name{font-size:34px}#cat-nums{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.type{display:flex;align-items:center;gap:12px;font-size:15px}.type svg{width:66px;height:44px;flex:none}
+.saved{border-top:2px solid var(--ink)}.saved li{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;border-bottom:1px solid var(--rule)}
+.saved .open{display:block;padding:10px 0;border:0;background:none;text-align:left;font-size:16px}.saved b{display:block;font-weight:600;overflow-wrap:anywhere}.saved .open span{font-size:14px;color:var(--soft)}.saved .open:hover b{color:var(--primary)}
+.saved .tool{display:grid;place-items:center;height:44px;padding:0;border:0;background:none;color:var(--soft)}.saved .tool:hover{color:var(--primary)}
+.titles{display:flex;align-items:baseline;justify-content:space-between;gap:16px}#data-count{font-variant-numeric:tabular-nums;color:var(--soft)}.v-data{max-width:816px}.v-data .key{margin:0}
+dialog{width:min(420px,calc(100vw - 32px));padding:20px;border:1px solid var(--edge);border-radius:4px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:rgb(0 0 0/.45)}dialog form{display:grid;gap:16px}
+#saved-note{font-size:15px}#saved-note a{color:var(--primary);font-weight:600}
+.about{display:grid;gap:16px;max-width:66ch;font-size:17px;line-height:1.65}
+footer{border-top:1px solid var(--rule)}footer a{color:inherit}footer p{padding:16px 16px 0;max-width:1240px;margin:auto;font-size:14px;color:var(--soft)}
+
+/* Satu tampilan aktif pada satu waktu */
+body:not([data-view=beranda]) .v-beranda,body:not([data-view=panduan]) .v-panduan,body:not([data-view=suaian]) .v-suaian,body:not([data-view=tentang]) .v-tentang,body:not([data-view=data]) .v-data,body:not([data-view=ukur],[data-view=hasil]) :is(#form,.dock){display:none!important}
+/* HP: input satu layar, hasil di layar berikutnya */
+@media(max-width:1023px){
+  .desk{display:none!important}
+  body[data-view=ukur] .r,body[data-view=hasil] .u{display:none!important}
+  body:is([data-view=ukur],[data-view=hasil]){padding-bottom:70px}
+  #form{max-width:640px}.part+.part{border-top:1px solid var(--rule);padding-top:24px}
+  .dock{padding-inline:max(16px,50vw - 304px);align-items:center}
+  #peek{font-weight:600;line-height:1.25}#peek small{display:block;font-weight:500;color:var(--soft)}
+  #more[aria-expanded=false]+.panel{display:none}
+}
+@media(max-width:399px){#menu-open span{display:none}}
+@media(max-width:339px){#home{width:32px}.reads input:not([type=checkbox]){font-size:17px}.row{gap:6px}.row input:not([type=checkbox]){padding-inline:6px;font-size:16px}.menu a{grid-template-columns:70px minmax(0,1fr) 20px;gap:10px}.menu a>svg:first-child{width:70px}.mock i{font-size:16px}}
+@media(min-width:700px){
+  .inner,#form,.bar,footer p{padding-inline:28px}
+  .hero .inner{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding-block:44px}
+  .menu{grid-template-columns:repeat(2,minmax(0,1fr))}.menu a{grid-template-columns:120px minmax(0,1fr) 20px;gap:20px}.menu a>svg:first-child{width:120px;height:72px}
+  .exs>*{grid-template-columns:minmax(0,5fr) minmax(0,5fr) 90px 90px 20px;gap:0 20px}.exs .t{display:block;color:var(--soft)}.exs>div .t{color:inherit}.exs i{font-size:15px}
+  .how article{grid-template-columns:300px minmax(0,1fr);gap:40px}.pane{min-height:112px}
+  .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}.bars>div{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:center}
+}
+@media(min-width:1024px){
+  .phone,.dock,#menu-open{display:none!important}
+  nav{position:static;display:flex;gap:28px;height:100%;padding:0;border:0;margin-left:36px;margin-right:auto}nav a,nav a:last-child{min-height:0;height:61px;border:0;border-bottom:3px solid transparent;padding-top:3px;font-size:15px}nav a[aria-current]{border-bottom-color:var(--primary)}
+  .cat{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+  #form{grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto 1fr;padding-top:28px;gap:28px 40px}
+  #inputs,#extra{grid-column:1}#extra{grid-row:2}
+  .result{grid-column:2;grid-row:1/3;border-left:1px solid var(--rule);padding-left:40px}
+  .parts{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+  .pairs .row{max-width:560px}#more{display:none}.warn{order:1}
+}
+</style>
+</head>
+<body data-view="beranda">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="g-clearance" viewBox="0 0 72 48"><path class="wall" d="M2 2h50v11H2zM2 35h50v11H2z"/><path class="rod" d="M14 18h56v12H14z"/></symbol>
+  <symbol id="g-transition" viewBox="0 0 72 48"><path class="wall" d="M2 2h50v11H2zM2 35h50v11H2z"/><path class="rod" d="M14 15h56v18H14z"/><path class="ghost" d="M14 10h56v28H14z"/></symbol>
+  <symbol id="g-interference" viewBox="0 0 72 48"><path class="wall" d="M2 2h50v11H2zM2 35h50v11H2z"/><path class="rod" d="M14 8h56v32H14z"/><path class="over" d="M14 8h38v5H14zM14 35h38v5H14z"/></symbol>
+  <symbol id="t-caliper" viewBox="0 0 64 40"><path class="ln" d="M4 9h56v6H4zM4 15v18l7-7V15M26 5h16v14H33v7l-7 7zM46 12h2M52 12h2"/></symbol>
+  <symbol id="t-outsideMicrometer" viewBox="0 0 64 40"><path class="ln thick" d="M8 8v7a13 13 0 0 0 26 0V8"/><path class="ln" d="M9 10h7M23 10h11M34 6h9v8h-9zM43 4h16v12H43zM48 4v12M53 4v12"/></symbol>
+  <symbol id="t-digitalMicrometer" viewBox="0 0 64 40"><path class="ln thick" d="M8 8v7a13 13 0 0 0 26 0V8"/><path class="ln" d="M9 10h7M23 10h11M34 6h9v8h-9zM43 4h16v12H43zM40 22h20v12H40zM45 28h1M50 28h5"/></symbol>
+  <symbol id="t-insideMicrometer" viewBox="0 0 64 40"><path class="ln" d="M3 4v32M61 4v32M3 20h9M12 16h16v8H12zM28 13h20v14H28zM33 13v14M38 13v14M43 13v14M48 20h13"/></symbol>
+  <symbol id="t-boreGauge" viewBox="0 0 64 40"><circle class="ln" cx="32" cy="10" r="8"/><path class="ln" d="m32 10 4-4M30 18h4v14h-4zM20 34h24M18 26v13M46 26v13M20 30v8M44 30v8"/></symbol>
+  <symbol id="t-threePointMicrometer" viewBox="0 0 64 40"><circle class="ln" cx="32" cy="20" r="17"/><circle class="ln" cx="32" cy="20" r="6"/><path class="ln thick" d="M32 13V6M26 23.500l-6 3.500M38 23.500l6 3.500"/></symbol>
+  <symbol id="t-telescopingGauge" viewBox="0 0 64 40"><path class="ln" d="M20 4h24v9H20zM10 6h10v5H10zM44 6h10v5H44zM30 13h4v13h-4zM28 26h8v12h-8z"/></symbol>
+  <symbol id="t-smallHoleGauge" viewBox="0 0 64 40"><path class="ln" d="M3 15h24v10H3zM27 18h16v4H27zM8 15v10M13 15v10"/><circle class="ln" cx="51" cy="20" r="8"/><path class="ln" d="M43 20h16"/></symbol>
+  <symbol id="t-cmm" viewBox="0 0 64 40"><path class="ln" d="M4 37h56M12 37V8h40v29M27 3h10v13H27zM32 16v10"/><circle class="ln" cx="32" cy="29" r="3"/></symbol>
+  <symbol id="t-custom" viewBox="0 0 64 40"><path class="ln" d="M12 9h18M38 9h14M12 20h6M26 20h26M12 31h24M44 31h8"/><circle class="ln" cx="34" cy="9" r="4"/><circle class="ln" cx="22" cy="20" r="4"/><circle class="ln" cx="40" cy="31" r="4"/></symbol>
+  <symbol id="m-one" viewBox="0 0 120 72"><path class="wall" d="M8 6h56v16H8zM8 50h56v16H8z"/><path class="rod" d="M28 27h84v18H28z"/><path class="dim" d="M18 24v24M15 27l3-3 3 3M15 45l3 3 3-3M92 29v14M89 32l3-3 3 3M89 40l3 3 3-3"/></symbol>
+  <symbol id="m-many" viewBox="0 0 120 72"><path class="wall" d="M10 5h40v5H10zM10 17h40v5H10zM10 28h40v5H10zM10 40h40v5H10zM10 51h40v5H10zM10 63h40v5H10z"/><path class="rod" d="M22 11h50v5H22zM22 34h50v5H22zM22 57h50v5H22z"/><path class="dim" d="M84 13h26M84 36h26M84 59h26"/></symbol>
+  <symbol id="m-guide" viewBox="0 0 120 72"><path class="wall" d="M12 8h96v56H12z"/><path class="dim" d="M60 8v56"/><path class="rod" d="M20 18h32v14H20zM68 18h32v5H68zM68 30h24v5H68zM68 42h32v5H68z"/><circle class="over" cx="36" cy="47" r="9"/><path class="tick" d="m32 47 3 3 5-6"/></symbol>
+  <symbol id="m-data" viewBox="0 0 120 72"><path class="wall" d="M22 6h76v16H22z"/><path class="wall" d="M22 28h76v16H22z"/><path class="rod" d="M22 50h76v16H22z"/><path class="dim" d="M32 14h30M32 36h30M32 58h30M84 14h4M84 36h4M84 58h4"/></symbol>
+  <symbol id="m-about" viewBox="0 0 120 72"><path class="wall" d="M12 18h34v36H12z"/><path class="rod" d="M28 27h34v18H28z"/><path class="dim" d="M76 22h32M76 36h32M76 50h20"/></symbol>
+  <symbol id="m-fits" viewBox="0 0 120 72"><path class="dim dash" d="M6 40h108"/><path class="wall" d="M14 18h22v22H14zM48 18h22v22H48zM82 18h22v22H82z"/><path class="rod" d="M22 45h22v14H22zM56 28h22v16H56zM90 6h22v12H90z"/></symbol>
+  <symbol id="d-hole" viewBox="0 0 300 92"><path class="wall" d="M2 2h296v18H2zM2 72h296v18H2z"/><path class="dim dash" d="M0 46h300"/><g class="pos p1"><path class="dim" d="M50 21v50M45 28l5-7 5 7M45 64l5 7 5-7"/><circle class="badge" cx="50" cy="46" r="11"/><text class="badget" x="50" y="50.5">1</text></g><g class="pos p2"><path class="dim" d="M150 21v50M145 28l5-7 5 7M145 64l5 7 5-7"/><circle class="badge" cx="150" cy="46" r="11"/><text class="badget" x="150" y="50.5">2</text></g><g class="pos p3"><path class="dim" d="M250 21v50M245 28l5-7 5 7M245 64l5 7 5-7"/><circle class="badge" cx="250" cy="46" r="11"/><text class="badget" x="250" y="50.5">3</text></g></symbol>
+  <symbol id="d-shaft" viewBox="0 0 300 92"><path class="rod" d="M10 20h280l8 8v36l-8 8H10l-8-8V28z"/><path class="dim dash" d="M0 46h300"/><g class="pos p1"><path class="dim" d="M50 21v50M45 28l5-7 5 7M45 64l5 7 5-7"/><circle class="badge" cx="50" cy="46" r="11"/><text class="badget" x="50" y="50.5">1</text></g><g class="pos p2"><path class="dim" d="M150 21v50M145 28l5-7 5 7M145 64l5 7 5-7"/><circle class="badge" cx="150" cy="46" r="11"/><text class="badget" x="150" y="50.5">2</text></g><g class="pos p3"><path class="dim" d="M250 21v50M245 28l5-7 5 7M245 64l5 7 5-7"/><circle class="badge" cx="250" cy="46" r="11"/><text class="badget" x="250" y="50.5">3</text></g></symbol>
+</defs></svg>
+<header>
+  <div class="bar">
+    <a id="home" href="#beranda"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 685 160" width="685" height="160" role="img" aria-label="NomiPrash"><title>NomiPrash</title><g transform="translate(10 10) scale(0.273438)"><rect width="512" height="512" rx="73" fill="#1E84E0"/><rect x="57.5" y="223.3" width="20.0" height="55.6" rx="10.00" fill="#fff"/><rect x="95" y="195" width="19.2" height="110.8" rx="9.60" fill="#fff"/><rect x="132.4" y="162.2" width="19.0" height="175.0" rx="9.50" fill="#fff"/><path fill="#fff" d="M170.41 118.61A30.11 30.11 0 0 1 215.62 92.56L331.98 160.05C357.90 175.09 384.45 206.09 384.45 251.02C384.45 312.95 327.72 365.07 262.89 365.07L247.98 365.07L196.25 418.55A15.03 15.03 0 0 1 170.41 408.10Z"/><rect x="187.8" y="206.2" width="19.4" height="87.6" rx="9.70" fill="#1E84E0"/><path fill="#1E84E0" d="M233.65 202.66A14.03 14.03 0 0 1 254.79 190.57L333.71 237.00A14.93 14.93 0 0 1 333.82 262.68L255.63 309.58A14.51 14.51 0 0 1 233.65 297.14Z"/><path fill="#2DB5F3" d="M388.58 193.10L438.36 221.97A33.10 33.10 0 0 1 438.83 278.97L386.93 310.21A124.52 124.52 0 0 0 388.58 193.10Z"/></g><path fill="currentColor" d="M245.79 48V91.36L196 44.5V118H209.86V74.64L259.64 121.5V48ZM270.51 95Q270.51 102.11 273.86 107.54Q277.2 112.97 282.99 115.99Q288.77 119 296.03 119Q303.34 119 309.1 115.99Q314.86 112.97 318.2 107.54Q321.54 102.11 321.54 95Q321.54 87.79 318.2 82.39Q314.86 76.99 309.1 73.97Q303.34 70.96 296.03 70.96Q288.77 70.96 282.99 73.97Q277.2 76.99 273.86 82.39Q270.51 87.79 270.51 95ZM283.76 95Q283.76 91.06 285.4 88.1Q287.04 85.14 289.82 83.51Q292.6 81.89 296.03 81.89Q299.46 81.89 302.24 83.51Q305.01 85.14 306.66 88.1Q308.3 91.06 308.3 95Q308.3 98.94 306.66 101.87Q305.01 104.8 302.24 106.44Q299.46 108.07 296.03 108.07Q292.6 108.07 289.82 106.44Q287.04 104.8 285.4 101.87Q283.76 98.94 283.76 95ZM399.19 88.57Q399.19 82.96 397.67 79.01Q396.16 75.07 392.96 73.01Q389.77 70.96 384.6 70.96Q379.96 70.96 376.27 73Q372.59 75.04 370.1 78.87Q368.63 75.03 365.35 72.99Q362.07 70.96 356.89 70.96Q352.29 70.96 349.03 72.99Q345.77 75.01 343.76 78.79V72H331.26V118H343.76V90Q343.76 86.96 344.76 84.85Q345.76 82.74 347.56 81.67Q349.36 80.6 351.76 80.6Q355.31 80.6 356.93 82.95Q358.54 85.3 358.54 90V118H371.47V90Q371.47 86.96 372.47 84.85Q373.47 82.74 375.27 81.67Q377.07 80.6 379.47 80.6Q383.03 80.6 384.64 82.95Q386.26 85.3 386.26 90V118H399.19ZM411.41 54.2Q411.41 57.34 413.71 59.44Q416 61.54 419.19 61.54Q422.43 61.54 424.69 59.44Q426.96 57.34 426.96 54.2Q426.96 51 424.69 48.93Q422.43 46.86 419.19 46.86Q416 46.86 413.71 48.93Q411.41 51 411.41 54.2ZM412.87 72V118H425.46V72ZM440.3 48V118H454.59V48ZM449.07 60.07H462.94Q468.59 60.07 471.91 62.66Q475.24 65.24 475.24 70.29Q475.24 75.27 471.91 77.89Q468.59 80.5 462.94 80.5H449.07V92.57H462.94Q471.24 92.57 477.06 89.87Q482.89 87.17 485.99 82.14Q489.1 77.11 489.1 70.29Q489.1 63.36 485.99 58.38Q482.89 53.4 477.06 50.7Q471.24 48 462.94 48H449.07ZM509.77 72H497.06V118H509.77ZM523.24 85.51 529.14 74.54Q527.73 72.73 525.49 71.82Q523.26 70.91 520.76 70.91Q517.13 70.91 513.75 73.44Q510.37 75.96 508.27 80.23Q506.17 84.5 506.17 90L509.77 93.64Q509.77 90.34 510.59 87.96Q511.41 85.57 513.11 84.29Q514.81 83 517.26 83Q519.26 83 520.6 83.66Q521.94 84.31 523.24 85.51ZM545.23 103.67Q545.23 101.73 546.13 100.38Q547.03 99.03 548.92 98.29Q550.81 97.54 553.86 97.54Q557.54 97.54 560.88 98.53Q564.21 99.51 566.94 101.53V95.46Q565.9 94.26 563.62 92.98Q561.34 91.7 557.99 90.79Q554.64 89.87 550.24 89.87Q541.61 89.87 536.91 93.79Q532.2 97.71 532.2 104.37Q532.2 109.07 534.44 112.35Q536.69 115.63 540.4 117.31Q544.11 119 548.44 119Q552.67 119 556.5 117.49Q560.33 115.99 562.79 112.98Q565.24 109.97 565.24 105.57L563.64 99.57Q563.64 102.91 562.15 105.28Q560.66 107.64 558.22 108.86Q555.79 110.09 552.86 110.09Q550.69 110.09 548.95 109.35Q547.21 108.61 546.22 107.16Q545.23 105.71 545.23 103.67ZM540.21 85Q541.23 84.33 543.34 83.34Q545.46 82.34 548.36 81.61Q551.26 80.87 554.4 80.87Q556.5 80.87 558.23 81.29Q559.96 81.71 561.17 82.59Q562.39 83.47 563.01 84.83Q563.64 86.19 563.64 88.11V118H576.14V85.43Q576.14 80.71 573.53 77.46Q570.91 74.21 566.33 72.5Q561.74 70.79 555.87 70.79Q549.39 70.79 544.19 72.56Q539 74.33 535.46 76.23ZM590.44 102.1 584.14 110.2Q586.69 112.69 589.94 114.86Q593.2 117.03 597.29 118.34Q601.37 119.64 606.23 119.64Q614.1 119.64 618.6 115.79Q623.1 111.94 623.1 105Q623.1 100.77 621.21 98.17Q619.33 95.57 616.2 93.83Q613.07 92.09 609.37 90.66Q606.29 89.44 603.98 88.51Q601.67 87.59 600.38 86.46Q599.09 85.34 599.09 83.76Q599.09 82.14 600.37 81.26Q601.66 80.37 603.86 80.37Q607.11 80.37 610.56 82.09Q614.01 83.81 616.56 86.54L622.27 78.5Q620.01 76.33 617.13 74.67Q614.24 73.01 610.84 72.01Q607.44 71 603.53 71Q598.97 71 595.22 72.43Q591.47 73.86 589.26 76.71Q587.04 79.56 587.04 83.74Q587.04 88 588.99 90.76Q590.93 93.51 593.94 95.16Q596.94 96.81 600.11 97.97Q603.5 99.1 605.73 100.12Q607.96 101.14 609.08 102.39Q610.2 103.63 610.2 105.39Q610.2 107.36 608.81 108.52Q607.41 109.69 604.79 109.69Q602.84 109.69 600.58 108.91Q598.31 108.14 595.81 106.45Q593.3 104.76 590.44 102.1ZM644.99 40H632.06V118H644.99ZM661.77 90V118H674.7V88.14Q674.7 82.36 673.01 78.44Q671.31 74.53 667.83 72.53Q664.34 70.53 658.9 70.53Q653.5 70.53 649.83 73.14Q646.16 75.74 644.27 80.12Q642.39 84.5 642.39 90H644.99Q644.99 87.13 646.11 85.02Q647.24 82.91 649.31 81.76Q651.39 80.6 654.11 80.6Q658.2 80.6 659.99 83.01Q661.77 85.41 661.77 90Z"/></svg>
+</a>
+    <nav id="nav"><a href="#beranda" data-t="navHome">Beranda</a><a href="#ukur" data-t="navMeasure">Ukur part</a><a href="#data" data-t="navData">Data tersimpan</a><a href="#panduan" data-t="guide">Cara pakai</a><a href="#suaian" data-t="navFits">Daftar suaian</a><a href="#tentang" data-t="navAbout">Tentang</a></nav>
+    <div class="tools">
+      <div id="theme" role="group"><button type="button" data-theme-to="light"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></svg></button><button type="button" data-theme-to="dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button></div>
+      <div class="lang" role="group" aria-label="Bahasa / Language"><button type="button" id="lang-id">ID</button><button type="button" id="lang-en">EN</button></div>
+      <button type="button" id="menu-open" aria-expanded="false" aria-controls="nav"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span data-t="menu">Menu</span></button>
+    </div>
+  </div>
+</header>
+<main>
+<section class="v-beranda">
+  <div class="hero"><div class="inner">
+    <div><h1 tabindex="-1" data-t="heroTitle">Cari suaian dari hasil ukur</h1>
+      <p data-t="heroText">Untuk ISO 286, ukuran sampai 500 mm.</p>
+      <a class="btn main" href="#ukur" data-t="start">Mulai ukur</a></div>
+    <figure><svg class="art" viewBox="0 0 600 330" role="img" id="hero-art"><defs><pattern id="cut" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="11" height="11" fill="var(--wall)"/><path d="M0 0v11" stroke="var(--ink)" stroke-width="1.6"/></pattern></defs>
+      <path class="body cut" d="M190 78h170v52H190zM190 240h170v52H190z"/><path class="body bore" d="M190 130h170v110H190z"/>
+      <path class="body steel" d="M252 137h196l10 10v76l-10 10H252l-10-10v-76z"/><path class="thin" d="M448 137v96M252 137v96"/>
+      <path class="thin center" d="M150 185h340"/>
+      <path class="thin" d="M184 130h-54M184 240h-54M140 130v110M464 137h44M464 233h44M498 137v96"/>
+      <path class="head" d="m140 130-4 13h8zM140 240l-4-13h8zM498 137l-4 13h8zM498 233l-4-13h8z"/>
+      <text class="lab" x="126" y="172" text-anchor="end" data-t="hole">Lubang</text><text class="num" x="126" y="203" text-anchor="end" id="hero-hole"></text>
+      <text class="lab" x="600" y="264" text-anchor="end" data-t="shaft">Poros</text><text class="num" x="600" y="293" text-anchor="end" id="hero-shaft"></text>
+      <path class="thin" d="M392 52H214l38 80"/><circle class="head" cx="252" cy="133" r="4"/>
+      <text class="fit" x="222" y="40" id="hero-fit"></text></svg>
+      </figure>
+  </div></div>
+  <div class="inner page">
+    <div class="menu">
+      <a href="#ukur" data-go="one"><svg aria-hidden="true"><use href="#m-one"/></svg><span><b data-t="mOne">Ukur satu pasang</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+      <a href="#ukur" data-go="many"><svg aria-hidden="true"><use href="#m-many"/></svg><span><b data-t="mMany">Ukur banyak pasang</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+      <a href="#data"><svg aria-hidden="true"><use href="#m-data"/></svg><span><b data-t="navData">Data tersimpan</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+      <a href="#panduan"><svg aria-hidden="true"><use href="#m-guide"/></svg><span><b data-t="guide">Cara pakai</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+      <a href="#suaian"><svg aria-hidden="true"><use href="#m-fits"/></svg><span><b data-t="navFits">Daftar suaian</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+      <a href="#tentang"><svg aria-hidden="true"><use href="#m-about"/></svg><span><b data-t="navAbout">Tentang</b></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+    </div>
+    <h2 data-t="tryExample">Contoh</h2>
+    <div class="exs">
+      <div><span data-t="tryText">Data buatan</span><span class="t" data-t="tool">Alat ukur</span><span data-t="hole">Lubang</span><span data-t="shaft">Poros</span></div>
+      <button type="button" data-ex="slide"><b data-t="exSlide">Poros geser</b><span class="t" data-t="exMic">Mikrometer</span><i></i><i></i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" data-ex="press"><b data-t="exPress">Bushing press-fit</b><span class="t" data-t="exMic">Mikrometer</span><i></i><i></i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" data-ex="worn"><b data-t="exWorn">Part aus</b><span class="t" data-t="caliper">Jangka sorong</span><i></i><i></i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" data-ex="batch"><b data-t="exBatch">5 pasang sekaligus</b><span class="t" data-t="exMic">Mikrometer</span><i></i><i></i><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<form id="form" autocomplete="off" novalidate>
+  <div class="stack u" id="inputs">
+    <div class="intro"><h1 tabindex="-1" id="ask"></h1><p class="soft" id="ask-text" hidden></p></div>
+    <div class="note" id="note" hidden><span id="note-text" role="status"></span><button type="button" class="link" id="note-do"></button></div>
+    <div class="std"><div><div class="label" id="unit-label" data-t="unitIn">Satuan input</div><div class="cond" role="group" aria-labelledby="unit-label"><button type="button" data-unit="mm">mm</button><button type="button" data-unit="in" data-t="inch">inci</button></div></div></div>
+    <input type="hidden" id="unit" value="mm">
+    <p class="soft" id="std-hint" data-t="thou">0,001 inci = 25,4 µm</p>
+    <div class="parts stack">
+    <section class="part" id="hole-part" aria-labelledby="hole-name">
+      <h2 id="hole-name"><span data-t="hole">Lubang</span></h2>
+      <svg class="draw" viewBox="0 0 300 92" aria-hidden="true"><path class="wall" d="M2 2h296v18H2zM2 72h296v18H2z"/><path class="dim dash" d="M0 46h300"/><g class="pos p1"><path class="dim" d="M50 21v50M45 28l5-7 5 7M45 64l5 7 5-7"/><circle class="badge" cx="50" cy="46" r="11"/><text class="badget" x="50" y="50.5">1</text></g><g class="pos p2"><path class="dim" d="M150 21v50M145 28l5-7 5 7M145 64l5 7 5-7"/><circle class="badge" cx="150" cy="46" r="11"/><text class="badget" x="150" y="50.5">2</text></g><g class="pos p3"><path class="dim" d="M250 21v50M245 28l5-7 5 7M245 64l5 7 5-7"/><circle class="badge" cx="250" cy="46" r="11"/><text class="badget" x="250" y="50.5">3</text></g></svg>
+      <div class="reads">
+        <div><label for="hole-1">1</label><input id="hole-1" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-2">2</label><input id="hole-2" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-3">3</label><input id="hole-3" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-4">4</label><input id="hole-4" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-5">5</label><input id="hole-5" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-6">6</label><input id="hole-6" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-7">7</label><input id="hole-7" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-8">8</label><input id="hole-8" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-9">9</label><input id="hole-9" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="hole-10">10</label><input id="hole-10" inputmode="decimal" enterkeyhint="next"></div>
+        <p class="err" id="hole-err" role="alert"></p>
+        <button type="button" class="link" id="hole-add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="add">Tambah angka</span></button>
+      </div>
+      <div class="setup">
+        <div><div class="label" id="hole-toolname" data-t="tool">Alat ukur</div><div class="toolpick" role="group" aria-labelledby="hole-name hole-toolname"><button type="button" data-tool="hole" value="insideMicrometer"><svg aria-hidden="true"><use href="#t-insideMicrometer"/></svg><span data-t="insideMicrometer">Mikrometer dalam</span><small>±4 µm</small></button><button type="button" data-tool="hole" value="boreGauge"><svg aria-hidden="true"><use href="#t-boreGauge"/></svg><span data-t="boreGauge">Bore gauge</span><small>±2 µm</small></button><button type="button" data-tool="hole" value="threePointMicrometer"><svg aria-hidden="true"><use href="#t-threePointMicrometer"/></svg><span data-t="threePointMicrometer">Mikrometer 3 titik</span><small>±3 µm</small></button><button type="button" data-tool="hole" value="caliper"><svg aria-hidden="true"><use href="#t-caliper"/></svg><span data-t="caliper">Jangka sorong</span><small>±20 µm</small></button><button type="button" class="rest" id="hole-rest" aria-expanded="false"><span data-t="rest">Alat lainnya</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" data-tool="hole" value="telescopingGauge" data-extra><svg aria-hidden="true"><use href="#t-telescopingGauge"/></svg><span data-t="telescopingGauge">Telescopic gauge</span><small>±15 µm</small></button><button type="button" data-tool="hole" value="smallHoleGauge" data-extra><svg aria-hidden="true"><use href="#t-smallHoleGauge"/></svg><span data-t="smallHoleGauge">Small hole gauge</span><small>±10 µm</small></button><button type="button" data-tool="hole" value="cmm" data-extra><svg aria-hidden="true"><use href="#t-cmm"/></svg><span data-t="cmm">CMM</span></button><button type="button" data-tool="hole" value="custom" data-extra><svg aria-hidden="true"><use href="#t-custom"/></svg><span data-t="custom">Isi angka sendiri</span></button></div><input type="hidden" id="hole-tool" value="insideMicrometer"></div>
+        <div id="hole-cmmbox"><label for="hole-mpe" data-t="mpe">Error CMM ± (µm)</label><input id="hole-mpe" inputmode="decimal" value="3"><p class="soft wearhint" data-t="mpeHint">Lihat sertifikat kalibrasi.</p></div>
+        <p class="soft wearhint" id="hole-toolhint"></p>
+        <div class="trio" id="hole-custom">
+          <div><label for="hole-acc" data-t="acc">Error ± (µm)</label><input id="hole-acc" inputmode="decimal" value="5"></div>
+          <div><label for="hole-rep" data-t="rep">Repeatability (µm)</label><input id="hole-rep" inputmode="decimal" value="2"></div>
+          <div><label for="hole-res" data-t="res">Resolusi (µm)</label><input id="hole-res" inputmode="decimal" value="1"></div>
+        </div>
+        <div><div class="label" id="hole-wearname" data-t="wear">Kondisi part</div>
+          <div class="cond" role="group" aria-labelledby="hole-name hole-wearname"><button type="button" data-wear="hole" value="new" data-t="new">Baru</button><button type="button" data-wear="hole" value="worn" data-t="worn">Aus</button><button type="button" data-wear="hole" value="unknown" data-t="unknown">Tidak yakin</button></div>
+          <input type="hidden" id="hole-wear" value=""><p class="soft wearhint" id="hole-wearhint"></p></div>
+        <div id="hole-wearbox"><label for="hole-max" data-t="wearMax">Aus maksimal di diameter (µm)</label><input id="hole-max" inputmode="decimal" value="20"></div>
+        <p class="err" id="hole-err2" role="alert"></p>
+      </div>
+    </section>
+    <section class="part" id="shaft-part" aria-labelledby="shaft-name">
+      <h2 id="shaft-name"><span data-t="shaft">Poros</span></h2>
+      <svg class="draw" viewBox="0 0 300 92" aria-hidden="true"><path class="rod" d="M10 20h280l8 8v36l-8 8H10l-8-8V28z"/><path class="dim dash" d="M0 46h300"/><g class="pos p1"><path class="dim" d="M50 21v50M45 28l5-7 5 7M45 64l5 7 5-7"/><circle class="badge" cx="50" cy="46" r="11"/><text class="badget" x="50" y="50.5">1</text></g><g class="pos p2"><path class="dim" d="M150 21v50M145 28l5-7 5 7M145 64l5 7 5-7"/><circle class="badge" cx="150" cy="46" r="11"/><text class="badget" x="150" y="50.5">2</text></g><g class="pos p3"><path class="dim" d="M250 21v50M245 28l5-7 5 7M245 64l5 7 5-7"/><circle class="badge" cx="250" cy="46" r="11"/><text class="badget" x="250" y="50.5">3</text></g></svg>
+      <div class="reads">
+        <div><label for="shaft-1">1</label><input id="shaft-1" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-2">2</label><input id="shaft-2" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-3">3</label><input id="shaft-3" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-4">4</label><input id="shaft-4" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-5">5</label><input id="shaft-5" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-6">6</label><input id="shaft-6" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-7">7</label><input id="shaft-7" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-8">8</label><input id="shaft-8" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-9">9</label><input id="shaft-9" inputmode="decimal" enterkeyhint="next"></div>
+        <div><label for="shaft-10">10</label><input id="shaft-10" inputmode="decimal" enterkeyhint="next"></div>
+        <p class="err" id="shaft-err" role="alert"></p>
+        <button type="button" class="link" id="shaft-add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="add">Tambah angka</span></button>
+      </div>
+      <div class="setup">
+        <div><div class="label" id="shaft-toolname" data-t="tool">Alat ukur</div><div class="toolpick" role="group" aria-labelledby="shaft-name shaft-toolname"><button type="button" data-tool="shaft" value="outsideMicrometer"><svg aria-hidden="true"><use href="#t-outsideMicrometer"/></svg><span data-t="outsideMicrometer">Mikrometer luar</span><small>±2 µm</small></button><button type="button" data-tool="shaft" value="digitalMicrometer"><svg aria-hidden="true"><use href="#t-digitalMicrometer"/></svg><span data-t="digitalMicrometer">Mikrometer digital</span><small>±1 µm</small></button><button type="button" data-tool="shaft" value="caliper"><svg aria-hidden="true"><use href="#t-caliper"/></svg><span data-t="caliper">Jangka sorong</span><small>±20 µm</small></button><button type="button" data-tool="shaft" value="cmm"><svg aria-hidden="true"><use href="#t-cmm"/></svg><span data-t="cmm">CMM</span></button><button type="button" data-tool="shaft" value="custom"><svg aria-hidden="true"><use href="#t-custom"/></svg><span data-t="custom">Isi angka sendiri</span></button></div><input type="hidden" id="shaft-tool" value="outsideMicrometer"></div>
+        <div id="shaft-cmmbox"><label for="shaft-mpe" data-t="mpe">Error CMM ± (µm)</label><input id="shaft-mpe" inputmode="decimal" value="3"><p class="soft wearhint" data-t="mpeHint">Lihat sertifikat kalibrasi.</p></div>
+        <p class="soft wearhint" id="shaft-toolhint"></p>
+        <div class="trio" id="shaft-custom">
+          <div><label for="shaft-acc" data-t="acc">Error ± (µm)</label><input id="shaft-acc" inputmode="decimal" value="5"></div>
+          <div><label for="shaft-rep" data-t="rep">Repeatability (µm)</label><input id="shaft-rep" inputmode="decimal" value="2"></div>
+          <div><label for="shaft-res" data-t="res">Resolusi (µm)</label><input id="shaft-res" inputmode="decimal" value="1"></div>
+        </div>
+        <div><div class="label" id="shaft-wearname" data-t="wear">Kondisi part</div>
+          <div class="cond" role="group" aria-labelledby="shaft-name shaft-wearname"><button type="button" data-wear="shaft" value="new" data-t="new">Baru</button><button type="button" data-wear="shaft" value="worn" data-t="worn">Aus</button><button type="button" data-wear="shaft" value="unknown" data-t="unknown">Tidak yakin</button></div>
+          <input type="hidden" id="shaft-wear" value=""><p class="soft wearhint" id="shaft-wearhint"></p></div>
+        <div id="shaft-wearbox"><label for="shaft-max" data-t="wearMax">Aus maksimal di diameter (µm)</label><input id="shaft-max" inputmode="decimal" value="20"></div>
+        <p class="err" id="shaft-err2" role="alert"></p>
+      </div>
+    </section>
+    </div>
+  </div>
+  <section class="result r" id="result" aria-labelledby="result-title">
+    <h1 class="phone" tabindex="-1" data-t="resultTitle">Hasil</h1>
+    <h2 id="result-title" hidden data-t="resultName">Hasil</h2>
+    <div class="card">
+      <div class="top"><div aria-live="polite"><span class="cap" id="cap"></span><h2 id="head"></h2></div><div class="conf" id="confbox"><span class="cap" data-t="confidence">Keyakinan</span><span id="conf"></span></div></div>
+      <p id="verdict"></p>
+      <dl class="levels" id="levels"></dl>
+      <div id="otherbox"><span class="cap" id="others-cap"></span><div class="others" id="others"></div></div>
+      <ul class="notes" id="notes"></ul>
+      <div id="answer">
+        <button type="button" class="link" id="more" aria-expanded="false" aria-controls="panel"><span data-t="more">Lihat detail</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="panel" id="panel">
+          <h3><b data-t="chartTitle">Zona toleransi</b><span id="chart-unit"></span></h3>
+                    <svg class="chart" id="chart" role="img"></svg>
+          <p id="limits"></p>
+          <p class="key"><span id="oneKey" data-t="key">Kotak: toleransi. Garis: hasil ukur dan errornya.</span><span id="manyKey" data-t="manyKey">Kotak: toleransi. Titik: tiap part dan errornya.</span> <span id="wearKey" data-t="wearKey">Arsiran: aus.</span></p>
+          <dl class="nums" id="nums"></dl>
+        </div>
+      </div>
+      <p class="warn" data-t="warn">Hasil perkiraan. Untuk part kritis, cek gambar teknik dan standarnya.</p>
+      <p id="saved-note" role="status" hidden></p>
+      <div class="wrap"><button type="button" class="btn main desk keep" data-t="keep">Simpan</button><button type="button" class="btn copy" data-t="copy">Copy hasil</button></div>
+    </div>
+  </section>
+  <div class="stack" id="extra">
+    <section class="pairs u" id="pairs-box" aria-labelledby="pairs-title">
+      <h2 id="pairs-title" data-t="pairsTitle">Part sejenis lainnya (opsional)</h2>
+      <p class="soft" data-t="pairsHint">Alat dan kondisi sama. Bisa paste dari Excel.</p>
+      <div class="row head" id="pairs-head" aria-hidden="true"><span></span><span><span data-t="hole">Lubang</span> (<span data-u="in"></span>)</span><span><span data-t="shaft">Poros</span> (<span data-u="in"></span>)</span><span></span></div>
+      <div id="pairs"></div>
+      <p class="err" id="pair-err" role="alert"></p>
+      <button type="button" class="link" id="pair-add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="pairAdd">Tambah pasangan</span></button>
+      <p class="soft" id="pair-note" role="status"></p>
+    </section>
+    <details class="u">
+      <summary><span data-t="advanced">Setting lanjutan</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="adv">
+        <div><label for="nominal"><span data-t="nominal">Nominal, opsional</span> (mm)</label><input id="nominal" inputmode="decimal"></div>
+        <div><div class="label" id="fits-label" data-t="fits">Suaian yang dicek</div>
+          <div class="wrap" id="sets-iso"><button type="button" class="btn small" data-fits="all" data-t="fitsAll">Semua</button><button type="button" class="btn small" data-fits="hole" data-t="fitsHole">Basis lubang (H)</button><button type="button" class="btn small" data-fits="shaft" data-t="fitsShaft">Basis poros (h)</button></div>
+          <div class="fits" id="fits" role="group" aria-labelledby="fits-label"></div></div>
+      </div>
+    </details>
+    <button type="button" class="btn phone r" id="pair-more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="pairAdd">Tambah pasangan</span></button>
+    <button type="button" class="link r" id="clear" data-t="clear">Mulai baru</button>
+  </div>
+</form>
+
+<section class="v-panduan inner page">
+  <h1 tabindex="-1" data-t="guide">Cara pakai</h1>
+  <div class="how">
+    <article><div class="pane"><svg class="draw" viewBox="0 0 300 92"><use href="#d-hole"/></svg><svg class="draw" viewBox="0 0 300 92"><use href="#d-shaft"/></svg></div>
+      <div><h2 data-t="g1">Ukur di 3 posisi</h2></div></article>
+    <article><div class="pane mock"><i data-t="g2a">25,012</i><i data-t="g2b">25,011</i><i data-t="g2c">25,013</i></div>
+      <div><h2 data-t="g2">Input angkanya</h2><p data-t="g2t">Suaian DIN dan JIS metrik umumnya memakai kode ISO 286 yang sama.</p></div></article>
+    <article><div class="pane icons"><svg><use href="#t-outsideMicrometer"/></svg><svg><use href="#t-boreGauge"/></svg><svg><use href="#t-threePointMicrometer"/></svg></div>
+      <div><h2 data-t="g3">Pilih alat dan kondisi part</h2><p data-t="g3t">Kalau ragu part sudah aus, pilih "Tidak yakin".</p></div></article>
+    <article><div class="pane read"><svg viewBox="0 0 300 112" role="img" aria-label="20 H7/n6"><text class="big" x="20" y="48">20</text><text class="big" x="110" y="48">H7</text><text class="big" x="172" y="48">/</text><text class="big" x="202" y="48">n6</text><path class="dim" d="M20 60h46M43 60v18M110 60h54M137 60v18M202 60h54M229 60v18"/><text class="cl" x="43" y="98" text-anchor="middle" data-t="r1">Nominal</text><text class="cl" x="137" y="98" text-anchor="middle" data-t="hole">Lubang</text><text class="cl" x="229" y="98" text-anchor="middle" data-t="shaft">Poros</text></svg></div>
+      <div><h2 data-t="g4">Baca hasilnya</h2><p data-t="g4t">Cek juga dua kandidat lainnya.</p></div></article>
+  </div>
+  <div class="two">
+    <div><h2 data-t="meanTitle">Arti persentase</h2>
+      <ul class="mean"><li><b>≥80%</b><span data-t="mean1">Cukup kuat, tapi masih bisa salah.</span></li><li><b>&lt;80%</b><span data-t="mean2">Belum pasti. Tambah pasangan atau pakai mikrometer.</span></li><li><b data-t="mean4b">Luar</b><span data-t="mean4">Tidak ada di daftar. Pakai nominal dan jenisnya aja.</span></li></ul></div>
+    <div><h2 data-t="kindTitle">Jenis suaian</h2>
+      <ul class="kinds"><li><svg><use href="#g-clearance"/></svg><span><b data-t="clearance">Longgar</b><span data-t="kind1">Selalu ada celah</span></span></li><li><svg><use href="#g-transition"/></svg><span><b data-t="transition">Transisi</b><span data-t="kind2">Bisa ada celah, bisa sesak</span></span></li><li><svg><use href="#g-interference"/></svg><span><b data-t="interference">Sesak</b><span data-t="kind3">Poros selalu lebih besar</span></span></li></ul></div>
+  </div>
+  <h2 data-t="betterTitle">Peluang tebakan teratas benar</h2>
+  <dl class="bars"><div><dt data-t="b1">Mikrometer, 5 pasang</dt><dd><i style="width:89%"></i><b>89%</b></dd></div><div><dt data-t="b2">Mikrometer, 1 pasang</dt><dd><i style="width:54%"></i><b>54%</b></dd></div><div><dt data-t="b3">Jangka sorong, 5 pasang</dt><dd><i style="width:44%"></i><b>44%</b></dd></div><div><dt data-t="b4">Jangka sorong, 1 pasang</dt><dd><i style="width:30%"></i><b>30%</b></dd></div></dl>
+  <p class="key" data-t="betterNote">Hasil simulasi, belum dari part asli.</p>
+  <h2 data-t="limitTitle">Yang belum bisa</h2>
+  <p class="limits soft" data-t="limit">Suaian inci, ulir, bearing, pasak, part lonjong atau tirus, dan efek suhu. Angka ± tiap alat itu nilai umum, jadi kalau punya data kalibrasi, pilih "Isi angka sendiri".</p>
+  <a class="btn main" href="#ukur" data-t="start">Mulai ukur</a>
+</section>
+
+<section class="v-suaian inner page">
+  <h1 tabindex="-1" data-t="navFits">Daftar suaian</h1>
+  <div class="cat">
+    <div class="stack"><div class="nom stack"><div><label for="cat-size"><span data-t="catSize">Ukuran nominal</span> (mm)</label><input id="cat-size" inputmode="decimal" value="25"><p class="err" id="cat-err" role="alert"></p></div></div><div class="stack" id="cat-list"></div></div>
+    <div class="card" id="cat-card"><h2 id="cat-name"></h2><div class="type" id="cat-type"></div><p id="cat-use"></p><svg class="chart" id="cat-chart" role="img"></svg><p class="key" id="cat-key"></p><dl class="nums" id="cat-nums"></dl></div>
+  </div>
+</section>
+
+<section class="v-data inner page">
+  <div class="titles"><h1 tabindex="-1" data-t="navData">Data tersimpan</h1><span id="data-count"></span></div>
+  <div class="note" id="data-note" hidden><span id="data-text" role="status"></span><button type="button" class="link" id="data-undo" data-t="undo">Undo</button></div>
+  <ul class="saved" id="data-list"></ul>
+  <p id="data-none" data-t="dataNone">Belum ada data.</p>
+  <p class="soft key"><span data-t="dataWhere">Tersimpan di browser ini saja.</span> <span id="data-tip" data-t="dataTip">Simpan ke file untuk cadangan atau pindah perangkat.</span></p>
+  <div class="wrap"><button type="button" class="btn" id="data-out" data-t="toFile">Simpan ke file</button><button type="button" class="btn" id="data-in" data-t="fromFile">Buka file</button><input type="file" id="data-file" accept=".json,application/json" hidden></div>
+</section>
+
+<section class="v-tentang inner page">
+  <h1 tabindex="-1" data-t="navAbout">Tentang</h1>
+  <div class="about"><p data-t="about1">Saat reverse engineering, part-nya sering ada tapi gambar tekniknya sudah hilang. Diameternya gampang diukur, yang susah itu mencari suaian aslinya. Karena itu Prasha membuat NomiPrash.</p><p data-t="about2">Dari hasil ukur, NomiPrash memberi ukuran nominal dan tiga suaian yang paling mungkin, lengkap dengan persentase keyakinannya. Cocok untuk engineer, drafter, teknisi maintenance, orang bengkel, sampai mahasiswa teknik mesin.</p></div>
+</section>
+</main>
+<footer><p data-t="foot">Data diproses dan disimpan di browser. Tidak berafiliasi dengan ISO.</p><p class="own" style="padding-top:4px;padding-bottom:28px">© 2026 M.Prash. <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a></p></footer>
+<div class="dock u" id="dock-u"><span id="peek"></span><button type="button" class="btn main" id="see" data-t="see">Lihat hasil</button></div>
+<div class="dock r" id="dock-r"><a class="btn" href="#ukur" data-t="edit">Edit input</a><button type="button" class="btn main keep" data-t="keep">Simpan</button></div>
+<dialog id="save-box" aria-labelledby="save-title"><form method="dialog" id="save-form">
+  <h2 id="save-title" data-t="saveTitle">Simpan data ukur</h2>
+  <div><label for="save-name" data-t="name">Nama</label><input id="save-name" maxlength="60" autocomplete="off"><p class="err" id="save-err" role="alert"></p></div>
+  <div class="wrap"><button type="submit" class="btn main" id="save-ok"></button><button type="button" class="btn" id="save-new" data-t="saveNew">Simpan sebagai baru</button><button type="button" class="btn" id="save-no" data-t="cancel">Batal</button></div>
+</form></dialog>
+<script src="nomiprash-engine.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const PARTS = ["hole", "shaft"], MAX = 10, PAIRS = 20, KEY = "nomiprash-iso-v1";
+const MAX_SAVED = 50, DATA_KEY = "nomiprash-iso-data"; // batas jumlah data tersimpan
+const EN = {
+  navHome: "Home",
+  navMeasure: "Measure",
+  guide: "How to use",
+  navFits: "Fit list",
+  navAbout: "About",
+  navData: "Saved data",
+  keep: "Save",
+  saveTitle: "Save measurements",
+  name: "Name",
+  saveNew: "Save as new",
+  cancel: "Cancel",
+  undo: "Undo",
+  dataNone: "No data yet.",
+  dataWhere: "Saved in this browser only.",
+  dataTip: "Save to a file to keep a backup or move to another device.",
+  toFile: "Save to file",
+  fromFile: "Open file",
+  menu: "Menu",
+  start: "Start measuring",
+  heroTitle: "Find the fit from measurements",
+  heroText: "For ISO 286, sizes up to 500 mm.",
+  mOne: "Measure one pair",
+  mMany: "Measure many pairs",
+  tryExample: "Examples",
+  tryText: "Made-up data",
+  exSlide: "Sliding shaft",
+  exPress: "Press-fit bushing",
+  exWorn: "Worn part",
+  unitIn: "Input unit",
+  inch: "inch",
+  thou: "0.001 inch = 25.4 µm",
+  threePointMicrometer: "3-point micrometer",
+  telescopingGauge: "Telescoping gauge",
+  smallHoleGauge: "Small hole gauge",
+  cmm: "CMM",
+  rest: "More tools",
+  mpe: "CMM error ± (µm)",
+  mpeHint: "See the calibration certificate.",
+  exBatch: "5 pairs at once",
+  exMic: "Micrometer",
+  tool: "Measuring tool",
+  hole: "Hole",
+  shaft: "Shaft",
+  add: "Add reading",
+  insideMicrometer: "Inside micrometer",
+  boreGauge: "Bore gauge",
+  outsideMicrometer: "Outside micrometer",
+  digitalMicrometer: "Digital micrometer",
+  caliper: "Caliper",
+  custom: "Enter your own",
+  acc: "Error ± (µm)",
+  rep: "Repeatability (µm)",
+  res: "Resolution (µm)",
+  wear: "Part condition",
+  new: "New",
+  worn: "Worn",
+  unknown: "Not sure",
+  wearMax: "Largest wear on diameter (µm)",
+  pairsTitle: "More parts of the same type (optional)",
+  pairsHint: "Same tool and condition. You can paste from Excel.",
+  pairAdd: "Add pair",
+  advanced: "Advanced settings",
+  nominal: "Nominal, optional",
+  fits: "Fits to check",
+  fitsAll: "All",
+  fitsHole: "Hole basis (H)",
+  fitsShaft: "Shaft basis (h)",
+  clear: "Start over",
+  see: "See result",
+  edit: "Edit inputs",
+  copy: "Copy result",
+  resultTitle: "Result",
+  resultName: "Result",
+  confidence: "Confidence",
+  more: "See details",
+  chartTitle: "Tolerance zones",
+  key: "Boxes: tolerance. Line: measurement and its error.",
+  manyKey: "Boxes: tolerance. Dots: each part and its error.",
+  wearKey: "Stripes: wear.",
+  warn: "Estimate only. For critical parts, check the drawing and the standard.",
+  g1: "Measure at 3 positions",
+  g2: "Enter the numbers",
+  g2a: "25.012",
+  g2b: "25.011",
+  g2c: "25.013",
+  g2t: "Metric DIN and JIS fits generally use the same ISO 286 codes.",
+  g3: "Choose the tool and part condition",
+  g3t: "If you are unsure about wear, choose \"Not sure\".",
+  g4: "Read the result",
+  g4t: "Check the other two candidates too.",
+  r1: "Nominal",
+  meanTitle: "What the percentage means",
+  mean1: "Strong, but can still be wrong.",
+  mean2: "Not certain. Add pairs or use a micrometer.",
+  mean4b: "Other",
+  mean4: "Not in the list. Use only the nominal and the type.",
+  kindTitle: "Types of fit",
+  clearance: "Clearance",
+  transition: "Transition",
+  interference: "Interference",
+  kind1: "Always a gap",
+  kind2: "Gap or tight",
+  kind3: "Shaft always larger",
+  betterTitle: "How often the top guess is right",
+  b1: "Micrometer, 5 pairs",
+  b2: "Micrometer, 1 pair",
+  b3: "Caliper, 5 pairs",
+  b4: "Caliper, 1 pair",
+  betterNote: "From a simulation, not yet from real parts.",
+  limitTitle: "Not covered yet",
+  limit: "Inch fits, threads, bearings, keys, out-of-round or tapered parts, and temperature. The ± figures are typical values, so choose \"Enter your own\" if you have calibration data.",
+  catSize: "Nominal size",
+  about1: "In reverse engineering you often have the part but not its drawing. The diameters are easy to measure, but the original fit is hard to find. That is why Prasha made NomiPrash.",
+  about2: "From your measurements, NomiPrash gives the nominal size and the three most likely fits, each with a confidence percentage. It is for engineers, drafters, maintenance technicians, machinists and mechanical engineering students.",
+  foot: "Data is processed and saved in your browser. Not affiliated with ISO.",
+};
+const ID = {}; // diisi dari teks HTML
+const SAY = {
+  id: { clearance: "Longgar", transition: "Transisi", interference: "Sesak", start: "Belum ada data", startText: "Isi minimal satu angka lubang dan satu angka poros.",
+    bad: "Cek angkanya", noFits: "Pilih minimal satu suaian di setting lanjutan.",
+    none: "Tidak ada yang cocok", noneText: "Hasil ukurnya di luar semua zona yang dicek.",
+    advice: "Tambah pasangan atau pakai alat yang lebih presisi.", or: "atau", update: "Perbarui", keepIt: "Simpan", saved: "Tersimpan.", seeData: "Lihat data", full50: (n) => `Sudah penuh, maksimal ${n} data. Hapus data lama dulu.`, noStore: "Browser ini tidak bisa menyimpan data.", rename: "Ganti nama", del: "Hapus", deleted: "Data dihapus.", loaded: (n, skip) => `${n} data masuk${skip ? `, ${skip} dilewati` : ""}.`, badFile: "File ini tidak bisa dibaca.", nameNeed: "Isi namanya.", capSure: "Paling cocok", capUnsure: "Belum pasti", capNone: "Hasil",
+    ask: "Input hasil ukur", askMany: "Input banyak pasang", askManyText: "Pasangan 2 dan seterusnya ada di bawah.",
+    peek: "Belum ada hasil", peekConf: (p) => `keyakinan ${p}`, need: "Isi minimal satu angka.", badBox: (x, m) => `Tulis seperti ini: ${x}. Maksimal ${m}.`,
+    cond: "Pilih kondisi part", needWear: "Pilih kondisinya dulu.",
+    wearHint: { new: "", worn: "", unknown: "Aus sampai 20 µm." },
+    others: "Kandidat", closest: "Paling dekat di daftar", capOut: "Ukuran nominal", lvNom: "Nominal", lvType: "Jenis", lvOut: "Di luar daftar",
+    near: (n, h, s) => `Nominal terdekat ${n}. Lubang ${h} dan poros ${s} dari situ.`, heroCap: (f, p) => `Contoh hasil: ${f}, keyakinan ${p}.`, replaced: "Angka sebelumnya diganti.", back: "Kembalikan", cfg: "Alat dan kondisi", ownTool: (v) => `alat ±${v} µm`, wearUpTo: (v) => `aus sampai ${v} µm`,
+    gapRange: "Celah", tightRange: "Sesakan", to: "sampai",
+    use: { c: "Sangat longgar. Untuk engsel, alat pertanian, atau tempat yang kotor dan panas.", d: "Putaran bebas, celahnya besar. Untuk putaran tinggi atau suhu yang naik turun.", e: "Putaran longgar dengan lapisan oli. Untuk plain bearing.", f: "Putaran biasa pakai pelumas. Untuk spindle, poros gearbox, dan plain bearing.", g: "Geser presisi, hampir tidak goyang. Untuk guide pin dan part yang digeser.", h: "Bisa dipasang pakai tangan dan tidak terasa goyang. Untuk locating pin dan part yang nanti dibaut.", hh: "Gampang dipasang, toleransinya lebar. Untuk part yang tidak butuh presisi.", js: "Pas ringan dan gampang dilepas. Untuk part yang sering dibongkar.", k: "Posisinya presisi, masih bisa dibongkar. Untuk gear, pulley, dan kopling yang pakai pasak.", m: "Rapat, melepasnya agak dipaksa. Untuk gear dan kopling yang jarang dibongkar.", n: "Sangat rapat, biasanya dipasang pakai press.", p: "Sesak ringan. Untuk bushing dan part yang harus lurus dan tidak boleh geser.", r: "Sesak sedang. Untuk bushing yang di-press ke hub.", s: "Sesak kuat. Untuk sambungan permanen part baja.", u: "Sangat sesak. Biasanya hub-nya dipanaskan dulu, dan tegangannya perlu dicek." }, badSetup: "Lengkapi kotak yang ditandai.", home: "NomiPrash, ke beranda", theme: "Mode tampilan", light: "Mode terang", dark: "Mode gelap",
+    inch: "inci", smallIn: "dalam thou (0,001 inci)", smallMm: "dalam µm", catKey: (u) => `${u[0].toUpperCase() + u.slice(1)} dari nominal`, gaugeHint: "Error ini masih perkiraan.",
+    demo: "Data contoh", wipe: "Hapus", wiped: "Data dihapus.", undo: "Undo", limits: (h, s, u) => `Lubang ${h} ${u}, poros ${s} ${u}`,
+    mh: "Rata-rata lubang", ms: "Rata-rata poros", gap: "Celah terukur", tight: "Sesakan terukur", nom: "Keyakinan nominal", copied: "Sudah di-copy", copyFail: "Gagal copy", read: "Angka", pair: "pasangan", remove: "Hapus pasangan", count: "Jumlah part", counts: (h, s) => h === s ? `${h} pasang` : `${h} lubang, ${s} poros`, gapMean: "Celah rata-rata", tightMean: "Sesakan rata-rata", full: "Maksimal 20 pasangan, sisanya tidak masuk.", chart: "Zona toleransi" },
+  en: { clearance: "Clearance", transition: "Transition", interference: "Interference", start: "No data yet", startText: "Enter at least one hole and one shaft reading.",
+    bad: "Check the numbers", noFits: "Choose at least one fit in the advanced settings.",
+    none: "Nothing matches", noneText: "These measurements fall outside every zone considered.",
+    advice: "Add pairs of the same type or use a more accurate tool.", or: "or", update: "Update", keepIt: "Save", saved: "Saved.", seeData: "See data", full50: (n) => `Full, the limit is ${n}. Delete old data first.`, noStore: "This browser cannot save data.", rename: "Rename", del: "Delete", deleted: "Data deleted.", loaded: (n, skip) => `${n} added${skip ? `, ${skip} skipped` : ""}.`, badFile: "This file cannot be read.", nameNeed: "Enter a name.", capSure: "Best match", capUnsure: "Not certain", capNone: "Result",
+    ask: "Enter measurements", askMany: "Enter many pairs", askManyText: "Pair 2 onwards is below.",
+    peek: "No result yet", peekConf: (p) => `${p} confidence`, need: "Enter at least one number.", badBox: (x, m) => `Write a number like ${x}. The maximum is ${m}.`,
+    cond: "Choose the condition", needWear: "Choose the condition.",
+    wearHint: { new: "", worn: "", unknown: "Wear up to 20 µm." },
+    others: "Candidates", closest: "Closest in the list", capOut: "Nominal size", lvNom: "Nominal", lvType: "Type", lvOut: "Not in the list",
+    near: (n, h, s) => `Nearest common size ${n}. Hole ${h} and shaft ${s} from it.`, heroCap: (f, p) => `Example result: ${f}, ${p} confidence.`, replaced: "Your previous numbers were replaced.", back: "Restore", cfg: "Tool and condition", ownTool: (v) => `tool ±${v} µm`, wearUpTo: (v) => `wear up to ${v} µm`,
+    gapRange: "Clearance", tightRange: "Interference", to: "to",
+    use: { c: "Very loose. For hinges, farm equipment, and dirty or hot places.", d: "Runs freely with a large gap. For high speed or large temperature changes.", e: "Loose running with an oil film. For plain bearings.", f: "General lubricated running. For spindles, gearbox shafts, and plain bearings.", g: "Precise sliding with almost no play. For guide pins and sliding parts.", h: "Assembled by hand with no noticeable play. For locating pins and parts that are then bolted.", hh: "Easy to assemble, wide tolerance. For parts that need no precision.", js: "Light fit, easy to take apart. For parts that are often dismantled.", k: "Accurate location, can still be taken apart. For keyed gears, pulleys, and couplings.", m: "Tight location, removed with force. For gears and couplings that are rarely removed.", n: "Very tight, usually assembled with a press.", p: "Light interference. For bushes and parts that must stay aligned.", r: "Medium interference. For bushes pressed into hubs.", s: "Strong interference. For permanent joints in steel parts.", u: "Very strong interference. Usually assembled by heating the hub; check the stress." }, badSetup: "Complete the marked boxes.", home: "NomiPrash, back to start", theme: "Display mode", light: "Light mode", dark: "Dark mode",
+    inch: "inch", smallIn: "in thou (0.001 inch)", smallMm: "in µm", catKey: (u) => `${u[0].toUpperCase() + u.slice(1)} from nominal`, gaugeHint: "This error is an estimate.",
+    demo: "Example data", wipe: "Clear", wiped: "Everything was cleared.", undo: "Undo", limits: (h, s, u) => `Hole ${h} ${u}, shaft ${s} ${u}`,
+    mh: "Mean hole", ms: "Mean shaft", gap: "Measured clearance", tight: "Measured interference", nom: "Nominal confidence", copied: "Copied", copyFail: "Copy failed", read: "Reading", pair: "pair", remove: "Remove pair", count: "Parts", counts: (h, s) => h === s ? `${h} pairs` : `${h} holes, ${s} shafts`, gapMean: "Mean clearance", tightMean: "Mean interference", full: "20 pairs at most. The rest were left out.", chart: "Tolerance zones" },
+};
+const EXAMPLES = {
+  slide: { hole: ["25.012", "25.011", "25.013"], shaft: ["24.985", "24.986", "24.984"], tools: ["insideMicrometer", "outsideMicrometer"], wear: "new" },
+  press: { hole: ["40.011", "40.013", "40.012"], shaft: ["40.034", "40.035", "40.033"], tools: ["insideMicrometer", "outsideMicrometer"], wear: "new" },
+  worn: { hole: ["30.04", "30.03", "30.04"], shaft: ["29.95", "29.96", "29.95"], tools: ["caliper", "caliper"], wear: "worn" },
+  batch: { hole: ["20.004"], shaft: ["20.025"], tools: ["insideMicrometer", "outsideMicrometer"], wear: "new",
+    more: [["20.011", "20.017"], ["20.018", "20.021"], ["20.008", "20.027"], ["20.015", "20.019"]] },
+};
+let pairsShown = 1; // pasangan pertama selalu tampil, sisanya baris 2 sampai PAIRS
+let lang = "id", view = "beranda", chosen = 0, last = null, summary = "";
+let openId = ""; // data tersimpan yang sedang dibuka
+let demo = "", undo = null; // nama contoh yang sedang dipakai, dan isian sebelum dikosongkan
+const shown = { hole: 3, shaft: 3 };
+const VIEWS = ["beranda", "ukur", "hasil", "panduan", "suaian", "data", "tentang"]; // alamat #ukur dan seterusnya, supaya tombol kembali bekerja
+const phone = matchMedia("(max-width:1023px)");
+
+document.querySelectorAll("[data-t]").forEach((e) => { ID[e.dataset.t] = e.textContent; });
+const comma = (s) => lang === "id" ? s.replace(".", ",") : s;
+// Satuan: hasil mesin hitung selalu mm dan µm, lalu ditampilkan dalam satuan input.
+const INCH = 25.4;
+const unit = () => $("unit").value;
+const factor = (from, to) => from === to ? 1 : to === "in" ? 1 / INCH : INCH;
+const trim = (v, n) => { const s = v.toFixed(n); return comma(s.endsWith("0") ? s.slice(0, -1) : s); };
+const dim = (v, u) => trim(v, u === "in" ? 5 : 4);
+const small = (v, u) => { const k = u === "in" ? 100 : 10; return Math.round(v * k) / k || 0; };
+const signed = (v, u) => { const x = small(v, u); return (x > 0 ? "+" : x < 0 ? "−" : "") + comma(String(Math.abs(x))); };
+const SMALL = { mm: "µm", in: "thou" };
+const size = (v) => comma(String(v));
+const sizeUnit = (v) => size(v) + " mm";
+const pct = (v) => v > 0.99 ? ">99%" : v < 0.01 ? "<1%" : Math.round(v * 100) + "%";
+// Koma dan titik sama-sama tanda desimal. Dua tanda sekaligus ditolak, begitu juga satuan yang berbeda dari pilihan.
+const UNIT = { mm: "mm", in: "(?:in(?:ch|ci)?|\")" };
+const bare = (s, u) => s.replace(new RegExp(`(\\d)\\s*${UNIT[u]}(?![a-z])`, "gi"), "$1");
+const parse = (s, u = unit()) => { const v = bare(s.trim(), u); return /^\d+([.,]\d*)?$/.test(v) || (u === "in" && /^[.,]\d+$/.test(v)) ? Number(v.replace(",", ".")) : NaN; };
+const limit = () => unit() === "in" ? 501 / INCH : 501; // lubang bernominal 500 boleh terukur sedikit di atas 500
+const MAX_SIZE = 500;
+const badBox = (u) => SAY[lang].badBox(comma(u === "in" ? "1.0005" : "25.012"), u === "in" ? `${comma("19.68")} ${SAY[lang].inch}` : MAX_SIZE + " mm");
+
+const boxes = (list) => list.map((f) => `<label><input type="checkbox" id="fit-${f.replace("/", "-")}" value="${f}" checked>${f}</label>`).join("");
+$("fits").innerHTML = boxes(NomiPrash.FITS);
+$("pairs").innerHTML = Array.from({ length: PAIRS - 1 }, (_, i) => i + 2).map((n) => `<div class="row" id="row-${n}"><span aria-hidden="true">${n}</span>
+  <input id="hole-p${n}" inputmode="decimal"><input id="shaft-p${n}" inputmode="decimal"><button type="button" data-remove="${n}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>`).join("");
+
+function number(id, valid, read = parse) {
+  const e = $(id), text = e.value.trim(), v = text ? read(text) : null;
+  const ok = v === null || valid(v);
+  e.setAttribute("aria-invalid", String(!ok));
+  return ok ? v : NaN;
+}
+
+const MICRON = (s) => parse(s.replace(/\s*µm$/i, ""), "mm"); // error alat dan aus selalu dalam µm
+function readPart(part) {
+  const readings = [];
+  let bad = false;
+  for (let i = 1; i <= MAX; i++) {
+    const v = number(`${part}-${i}`, (x) => x > 0 && x <= limit());
+    if (Number.isNaN(v)) bad = true; else if (v !== null) readings.push(v);
+  }
+  const parts = [readings];
+  for (let n = 2; n <= PAIRS; n++) { // satu kotak boleh berisi beberapa pembacaan, dipisah spasi
+    const e = $(`${part}-p${n}`), list = bare(e.value, unit()).trim().split(/\s+/).filter(Boolean).map((x) => parse(x));
+    const ok = list.every((x) => x > 0 && x <= limit());
+    e.setAttribute("aria-invalid", String(!ok));
+    if (ok) parts.push(list); else bad = true;
+  }
+  const name = $(part + "-tool").value;
+  let tool = name;
+  if (tool === "cmm") {
+    const v = number(part + "-mpe", (x) => x > 0 && x <= 1000, MICRON);
+    if (v === null || Number.isNaN(v)) { bad = true; $(part + "-mpe").setAttribute("aria-invalid", "true"); }
+    tool = { accuracy: v, repeatability: v / 3, resolution: NomiPrash.TOOLS.cmm.resolution };
+  }
+  if (tool === "custom") {
+    const [accuracy, repeatability, resolution] = ["acc", "rep", "res"].map((k) => number(`${part}-${k}`, (x) => x <= 1000 && (k === "acc" || x > 0), MICRON));
+    if ([accuracy, repeatability, resolution].some((v) => v === null || Number.isNaN(v))) {
+      bad = true;
+      ["acc", "rep", "res"].forEach((k) => { if (!$(`${part}-${k}`).value.trim()) $(`${part}-${k}`).setAttribute("aria-invalid", "true"); });
+    }
+    tool = { accuracy, repeatability, resolution };
+  }
+  let wear = $(part + "-wear").value;
+  if (wear === "worn") {
+    wear = number(part + "-max", (x) => x <= 1000, MICRON);
+    if (wear === null || Number.isNaN(wear)) { bad = true; $(part + "-max").setAttribute("aria-invalid", "true"); }
+  }
+  return { parts: parts.filter((l) => l.length), tool, name, wear, bad };
+}
+
+
+let restOpen = false; // alat yang jarang dipakai
+function tidy() { // tampilkan kotak yang relevan saja
+  document.querySelectorAll("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === unit())));
+  document.querySelectorAll("[data-u]").forEach((e) => { e.textContent = unit() === "in" ? SAY[lang].inch : "mm"; });
+  $("std-hint").hidden = unit() === "mm";
+  $("hole-rest").setAttribute("aria-expanded", String(restOpen));
+  PARTS.forEach((p, k) => { $(p + "-1").placeholder = comma((unit() === "in" ? ["1.0005", "0.9987"] : ["25.012", "24.987"])[k]); });
+  for (const p of PARTS) {
+    for (let i = 1; i <= MAX; i++) if ($(`${p}-${i}`).value) shown[p] = Math.max(shown[p], i);
+    for (let i = 1; i <= MAX; i++) $(`${p}-${i}`).parentElement.hidden = i > shown[p];
+    $(p + "-add").hidden = shown[p] >= MAX;
+    const tool = $(p + "-tool").value, first = parse($(p + "-1").value) * factor(unit(), "mm");
+    $(p + "-custom").hidden = tool !== "custom";
+    $(p + "-cmmbox").hidden = tool !== "cmm";
+    $(p + "-toolhint").textContent = /Gauge$/.test(tool) && tool !== "boreGauge" ? SAY[lang].gaugeHint : "";
+    $(p + "-toolhint").hidden = !$(p + "-toolhint").textContent;
+    document.querySelectorAll(`[data-tool=${p}][data-extra]`).forEach((b) => { b.hidden = !restOpen && b.value !== tool; });
+    const three = document.querySelector(`[data-tool=${p}][value=threePointMicrometer] small`); // error alat ini naik bersama ukuran
+    if (three) three.textContent = `±${NomiPrash.toolAt("threePointMicrometer", first || 25).accuracy} µm`;
+    $(p + "-wearbox").hidden = $(p + "-wear").value !== "worn";
+    $(p + "-wearhint").textContent = SAY[lang].wearHint[$(p + "-wear").value] || "";
+    $(p + "-wearhint").hidden = !$(p + "-wearhint").textContent;
+    document.querySelectorAll(`[data-tool=${p}]`).forEach((b) => b.setAttribute("aria-pressed", String(b.value === $(p + "-tool").value)));
+    document.querySelectorAll(`[data-wear=${p}]`).forEach((b) => b.setAttribute("aria-pressed", String(b.value === $(p + "-wear").value)));
+  }
+  for (let n = 2; n <= PAIRS; n++) if ($(`hole-p${n}`).value || $(`shaft-p${n}`).value) pairsShown = Math.max(pairsShown, n);
+  for (let n = 2; n <= PAIRS; n++) $("row-" + n).hidden = n > pairsShown;
+  $("pairs-head").hidden = pairsShown < 2;
+  $("pair-add").hidden = pairsShown >= PAIRS;
+  $("ask").textContent = pairsShown > 1 ? SAY[lang].askMany : SAY[lang].ask;
+  $("ask-text").textContent = SAY[lang].askManyText;
+  $("ask-text").hidden = pairsShown < 2;
+}
+
+const isBad = (sel) => !!document.querySelector(sel.split(",").map((x) => x + "[aria-invalid=true]").join(","));
+function errors(force) { // force: juga tandai lubang atau poros yang masih kosong
+  const S = SAY[lang];
+  for (const p of PARTS) {
+    const empty = !document.querySelector(`#${p}-part .reads`) || !(last.count && last.count[p]);
+    $(p + "-err").textContent = isBad(`#${p}-part .reads input`) ? badBox(unit()) : force && empty ? S.need : "";
+    $(p + "-err2").textContent = isBad(`#${p}-part .setup input`) ? S.badSetup : force && !$(p + "-wear").value ? S.needWear : "";
+  }
+  $("pair-err").textContent = isBad("#pairs input") ? badBox(unit()) : "";
+}
+
+function stillDemo() { // masih ada angka contoh yang belum diganti?
+  const ex = EXAMPLES[demo];
+  return !!ex && PARTS.some((p, k) => ex[p].some((v, i) => parse($(`${p}-${i + 1}`).value) === Number(v)) || (ex.more || []).some((r, i) => parse($(`${p}-p${i + 2}`).value) === Number(r[k])));
+}
+function noteBar() {
+  const S = SAY[lang], d = stillDemo();
+  const swapped = undo && undo.swapped; // contoh baru saja menggantikan isian pengguna
+  $("note").hidden = !d && !undo;
+  $("note-text").textContent = swapped ? S.replaced : d ? S.demo : undo ? S.wiped : "";
+  $("note-do").textContent = swapped ? S.back : d ? S.wipe : S.undo;
+}
+
+function update() {
+  tidy();
+  document.querySelectorAll("#form [aria-invalid=true]").forEach((e) => e.setAttribute("aria-invalid", "false")); // kotak yang disembunyikan tidak boleh menahan "Lanjut"
+  const hole = readPart("hole"), shaft = readPart("shaft");
+  const nominal = number("nominal", (x) => x > 0 && x <= MAX_SIZE, (s) => parse(s, "mm"));
+  const fits = [...document.querySelectorAll("#fits input:checked")].map((e) => e.value);
+  let state = null;
+  if (hole.bad || shaft.bad || Number.isNaN(nominal)) state = "bad";
+  else if (!hole.parts.length || !shaft.parts.length) state = "start";
+  else if (!fits.length) state = "noFits";
+  else if (hole.wear === "" || shaft.wear === "") state = "cond";
+  last = state ? { state } : {
+    hole, shaft, r: NomiPrash.guess({ unit: unit(), hole, shaft, fits, ...(nominal ? { nominals: [nominal] } : {}) }),
+  };
+  last.count = { hole: hole.parts.length, shaft: shaft.parts.length };
+  chosen = 0;
+  errors();
+  noteBar();
+  show();
+}
+
+const kindHtml = (type) => `<svg aria-hidden="true"><use href="#g-${type}"/></svg><span>${SAY[lang][type]}</span>`;
+const limitText = (c) => { // batas ukuran dalam satuan input
+  const u = unit(), F = factor("mm", u), range = (a) => dim(a[0] * F, u) + "–" + dim(a[1] * F, u);
+  return SAY[lang].limits(range(c.holeLimits), range(c.shaftLimits), u);
+};
+function show() {
+  const S = SAY[lang], { state, r } = last, u = unit(), F = factor("mm", u), sm = SMALL[u];
+  const out = r && r.status === "outside", none = r && r.status === "no_match";
+  const best = r && r.candidates[0], sure = best && r.status === "decisive";
+  const next = best && r.candidates[1], tie = next && !sure && !out && next.nominal === best.nominal && best.confidence - next.confidence < 0.03;
+  $("answer").hidden = !best;
+  $("confbox").hidden = !best || out;
+  $("levels").hidden = !r || none;
+  $("otherbox").hidden = !best;
+  $("others-cap").textContent = out ? S.closest : S.others;
+  $("notes").hidden = !r;
+  document.querySelectorAll(".copy,.keep").forEach((b) => { b.disabled = !r; });
+  $("saved-note").hidden = true;
+  $("verdict").hidden = false;
+  const label = (c) => `${size(c.nominal)} ${c.fit}`, big = (c) => `<span>${label(c)}</span>`;
+  $("cap").textContent = out ? S.capOut : !best ? S.capNone : sure ? S.capSure : S.capUnsure;
+  $("head").innerHTML = state ? S[state === "noFits" ? "bad" : state] : out ? `<span>${sizeUnit(r.nominal)}</span>` : !best ? S.none : tie ? `${big(best)} ${S.or} <span>${next.fit}</span>` : big(best);
+  $("verdict").textContent = state ? (state === "start" ? S.startText : state === "noFits" ? S.noFits : state === "cond" ? "" : badBox(u)) : out ? r.messages.find((x) => x.code === "OUTSIDE")[lang] : !best ? S.noneText : "";
+  $("peek").textContent = best || out ? $("head").textContent : state === "start" ? S.peek : $("head").textContent;
+  if (best || out) $("peek").insertAdjacentHTML("beforeend", `<small>${out ? S.lvOut : S.peekConf(pct(best.confidence)).replace("<", "&lt;")}</small>`);
+  $("verdict").hidden = !$("verdict").textContent;
+  if (!r) return;
+  const notes = r.messages.filter((x) => !(best && x.code === "NOT_SURE") && x.code !== "OUTSIDE");
+  if (none && notes.length) $("verdict").textContent = "";
+  if (best && !sure && !out && !notes.length) $("verdict").textContent = S.advice;
+  $("verdict").hidden = !$("verdict").textContent;
+
+  const about = (c) => `${S[c.type]}. ${limitText(c)}`;
+  const m = r.measured, gap = small(m.clearance * F, u), many = m.holes.length > 1 || m.shafts.length > 1;
+  const base = none ? r.nearest : r.nominal, dev = [m.hole, m.shaft].map((v) => `${signed((v - base) * 1000 * F, u)} ${sm}`);
+  if (!none) {
+    $("levels").innerHTML = [[S.lvNom, sizeUnit(r.nominal), r.nominalConfidence], [S.lvType, `<svg aria-hidden="true"><use href="#g-${r.type}"/></svg>${S[r.type]}`, r.typeConfidence], [S.lvOut, "", r.outsideConfidence]]
+      .map(([k, v, c], i) => `<div${i === 2 && c >= 0.3 ? ' class="flag"' : ""}><dt>${k}</dt><dd>${v}</dd><dd>${pct(c).replace("<", "&lt;")}</dd></div>`).join("");
+  }
+  if (best) {
+    $("conf").textContent = pct(best.confidence);
+    $("conf").className = sure ? "" : "low";
+    const same = r.candidates.every((c) => c.nominal === best.nominal), name = (c) => same ? c.fit : label(c);
+    $("others").classList.toggle("wide", !same);
+    $("others").innerHTML = r.candidates.map((c, i) => `<button type="button" data-i="${i}">${name(c)}<s><u style="width:${Math.max(1, c.confidence * 100).toFixed(1)}%"></u></s><i>${pct(c.confidence).replace("<", "&lt;")}</i></button>`).join("");
+  }
+  $("oneKey").hidden = many;
+  $("manyKey").hidden = !many;
+  $("nums").innerHTML = [...(many ? [[S.count, S.counts(m.holes.length, m.shafts.length)]] : []), [S.mh, `${dim(m.hole * F, u)} ${u}`], [S.ms, `${dim(m.shaft * F, u)} ${u}`],
+    [gap < 0 ? (many ? S.tightMean : S.tight) : many ? S.gapMean : S.gap, `${comma(String(Math.abs(gap)))} ${sm}`]]
+    .map(([k, v]) => `<div><dt>${k}</dt><dd>${v.replace("<", "&lt;")}</dd></div>`).join("");
+  $("notes").innerHTML = notes.map((x) => `<li>${x[lang]}</li>`).join("") + (none && !notes.some((x) => x.code === "INCH") ? `<li>${S.near(sizeUnit(base), ...dev)}</li>` : "");
+  $("notes").hidden = !$("notes").innerHTML;
+  const T = lang === "id" ? ID : EN;
+  const setup = PARTS.map((p) => { const d = last[p]; return `${T[p]}: ${d.name === "custom" ? S.ownTool(comma(String(d.tool.accuracy))) : T[d.name] + (d.name === "cmm" ? ` ±${comma(String(d.tool.accuracy))} µm` : "")}, ${typeof d.wear === "number" ? S.wearUpTo(comma(String(d.wear))) : `${T[d.wear]}${d.wear === "unknown" ? ` (${S.wearUpTo(20)})` : ""}`}`; }).join(". ");
+  summary = ["NomiPrash, ISO 286", ...(none ? [] : [`${S.lvNom} ${sizeUnit(r.nominal)}: ${pct(r.nominalConfidence)}. ${S.lvType} ${S[r.type]}: ${pct(r.typeConfidence)}. ${S.lvOut}: ${pct(r.outsideConfidence)}.`]), ...r.candidates.map((c, i) => `${i + 1}. ${label(c)}: ${pct(c.confidence)} (${about(c)})`),
+    ...(none ? [S.none] : []), `${S.cfg}: ${setup}.`, `${many ? `${S.count}: ${S.counts(m.holes.length, m.shafts.length)}. ` : ""}${S.mh}: ${dim(m.hole * F, u)} ${u}. ${S.ms}: ${dim(m.shaft * F, u)} ${u}.`, ...r.messages.map((x) => "- " + x[lang])].join("\n");
+  choose(chosen);
+}
+
+function choose(i) {
+  const c = last.r && last.r.candidates[i];
+  chosen = i;
+  if (!c) return;
+  const S = SAY[lang];
+  document.querySelectorAll("#others button").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+  $("limits").textContent = `${size(c.nominal)} ${c.fit}, ${S[c.type].toLowerCase()}. ${limitText(c)}.`;
+  draw();
+}
+
+function draw() {
+  const c = last && last.r && last.r.candidates[chosen];
+  if (c) plot($("chart"), unit(), c.nominal, c.fit, last);
+  $("chart-unit").textContent = unit() === "in" ? SAY[lang].smallIn : SAY[lang].smallMm;
+}
+function plot(svg, u, nominal, fit, data) { // data kosong: hanya zona toleransi
+  const c = { nominal, fit }, W = svg.clientWidth, H = 270;
+  if (!W) return;
+  const m = data ? data.r.measured : { hole: 0, shaft: 0, holes: [], shafts: [], holeSigma: 0, shaftSigma: 0 };
+  const S = SAY[lang], names = lang === "id" ? ID : EN, info = NomiPrash.fitInfo(c.nominal, c.fit), [hc, sc] = c.fit.split("/"), F = factor("mm", u), sign = (v) => signed(v, u);
+  const wearOf = (p) => !data ? 0 : (typeof p.wear === "number" ? p.wear : NomiPrash.WEAR[p.wear]) / (u === "in" ? INCH : 1);
+  const cols = [
+    { css: "h", fill: "var(--hole)", edge: "var(--brand)", ink: "var(--holeink)", name: `${names.hole} ${hc}`.trim(), lo: info.hole.EI * F, hi: info.hole.ES * F, wear: wearOf(data && data.hole), side: 1, x: (m.hole - c.nominal) * 1000 * F, xs: m.holes, s: m.holeSigma * F },
+    { css: "p", fill: "var(--shaft)", edge: "var(--accent)", ink: "var(--shaftink)", name: `${names.shaft} ${sc}`.trim(), lo: info.shaft.ei * F, hi: info.shaft.es * F, wear: wearOf(data && data.shaft), side: -1, x: (m.shaft - c.nominal) * 1000 * F, xs: m.shafts, s: m.shaftSigma * F },
+  ];
+  const many = cols.some((k) => k.xs.length > 1);
+  for (const k of cols) {
+    k.xs = k.xs.map((v) => (v - c.nominal) * 1000 * F);
+    k.min = Math.min(...k.xs) - 2 * k.s;
+    k.max = Math.max(...k.xs) + 2 * k.s;
+  }
+  if (!data) for (const k of cols) { k.min = k.lo; k.max = k.hi; }
+  if (data) $("wearKey").hidden = !cols.some((k) => k.wear > 0);
+  const all = cols.flatMap((k) => [k.lo - (k.side < 0 ? k.wear : 0), k.hi + (k.side > 0 ? k.wear : 0), k.min, k.max, 0]);
+  const TOP = 48;
+  const top = Math.max(...all), low = Math.min(...all), y = (v) => TOP + (top - v) / (top - low) * (H - TOP - 24);
+  const gutter = 58, cw = (W - gutter) / 2, bw = Math.max(34, cw - 58);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("aria-label", `${S.chart} ${size(c.nominal)} ${c.fit}. ` + cols.map((k) => `${k.name}: ${sign(k.lo)} / ${sign(k.hi)} ${SMALL[u]}, ${k.xs.map(sign).join("; ")}`).join(". "));
+  svg.innerHTML = `<defs><pattern id="hatch-${svg.id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="var(--accent)"/></pattern></defs>
+    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--edge)" stroke-width="1.5" stroke-dasharray="4 3"/><text class="t" x="0" y="${y(0) - 7}">${sizeUnit(c.nominal)}</text>` +
+    cols.map((k, i) => {
+      const x = gutter + i * cw, up = k.side > 0;
+      const wear = k.wear ? `<rect x="${x}" width="${bw}" y="${up ? y(k.hi + k.wear) : y(k.lo)}" height="${y(0) - y(k.wear)}" fill="url(#hatch-${svg.id})" opacity=".6"/>` : "";
+      const topLabel = y(Math.max(k.hi + (up ? k.wear : 0), k.max)) - 6, lowLabel = y(Math.min(k.lo - (up ? 0 : k.wear), k.min)) + 17;
+      return `<text class="t" x="${x}" y="16">${k.name}</text>${wear}
+        <rect x="${x}" width="${bw}" y="${y(k.hi)}" height="${y(k.lo) - y(k.hi)}" rx="4" fill="${k.fill}" stroke="${k.edge}" stroke-width="2"/>
+        ${many ? k.xs.map((v, j) => { // tiap part: titik dengan garis galat
+          const px = x + bw * (j + 0.5) / k.xs.length;
+          return `<line x1="${px}" x2="${px}" y1="${y(v + 2 * k.s)}" y2="${y(v - 2 * k.s)}" stroke="${k.ink}" stroke-width="2" opacity=".55"/><circle cx="${px}" cy="${y(v)}" r="${k.xs.length > 10 ? 3 : 4.5}" fill="${k.ink}" stroke="var(--low)" stroke-width="1.5"/>`;
+        }).join("") : !data ? "" : `<rect x="${x}" width="${bw + 8}" y="${y(k.x + 2 * k.s)}" height="${Math.max(2, y(k.x - 2 * k.s) - y(k.x + 2 * k.s))}" fill="${k.ink}" opacity=".22"/>
+        <line x1="${x}" x2="${x + bw + 8}" y1="${y(k.x)}" y2="${y(k.x)}" stroke="${k.ink}" stroke-width="2.5"/>
+        <text class="${k.css}" x="${x + bw + 11}" y="${y(k.x) + 5}">${sign(k.x)}</text>`}
+        <text x="${x}" y="${topLabel}">${sign(k.hi)}</text><text x="${x}" y="${lowLabel}">${sign(k.lo)}</text>`;
+    }).join("");
+}
+
+
+let catFit = "H7/g6";
+const useOf = (fit) => { // contoh pemakaian
+  const S = SAY[lang];
+  const [hole, shaft] = fit.split("/"), letter = shaft.replace(/\d+/, "");
+  return S.use[!hole.startsWith("H") ? hole.replace(/\d+/, "").toLowerCase() : letter === "h" && Number(shaft.slice(1)) > 7 ? "hh" : letter];
+};
+function catalogue() {
+  const S = SAY[lang], u = "mm", n = number("cat-size", (x) => x > 0 && x <= MAX_SIZE, (s) => parse(s, "mm"));
+  $("cat-err").textContent = n ? "" : S.badBox("25", MAX_SIZE + " mm");
+  $("cat-card").hidden = $("cat-list").hidden = !n;
+  if (!n) return;
+  const list = NomiPrash.FITS.map((f) => [f, NomiPrash.fitInfo(n, f)]);
+  const fit = catFit, i = NomiPrash.fitInfo(n, fit), T = lang === "id" ? ID : EN, [hc, sc] = fit.split("/");
+  $("cat-list").innerHTML = ["clearance", "transition", "interference"].map((t) => `<div class="group"><h2><svg aria-hidden="true"><use href="#g-${t}"/></svg>${S[t]}</h2><div class="chips">${list.filter(([, x]) => x.type === t).map(([f]) => `<button type="button" data-fit="${f}" aria-pressed="${f === fit}">${f}</button>`).join("")}</div></div>`).join("");
+  const lim = (lo, hi) => `${dim(n + lo / 1000, u)}–${dim(n + hi / 1000, u)} ${u}`, um = (v) => comma(String(small(Math.abs(v), u))), sm = SMALL[u];
+  const tight = i.type === "interference", range = i.type === "transition" ? [[S.gapRange, `≤ ${um(i.maxClearance)} ${sm}`], [S.tightRange, `≤ ${um(i.minClearance)} ${sm}`]] : [[tight ? S.tightRange : S.gapRange, tight ? `${um(i.maxClearance)}–${um(i.minClearance)} ${sm}` : `${um(i.minClearance)}–${um(i.maxClearance)} ${sm}`]];
+  $("cat-type").innerHTML = kindHtml(i.type);
+  $("cat-name").textContent = `${size(n)} ${fit}`;
+  $("cat-use").textContent = useOf(fit);
+  $("cat-key").textContent = S.catKey(S.smallMm);
+  $("cat-nums").innerHTML = [[`${T.hole} ${hc}`, lim(i.hole.EI, i.hole.ES)], [`${T.shaft} ${sc}`, lim(i.shaft.ei, i.shaft.es)], ...range].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  plot($("cat-chart"), u, n, fit, null);
+}
+const values = () => Object.fromEntries([...document.querySelectorAll("#form input")].map((e) => [e.id, e.type === "checkbox" ? e.checked : e.value]));
+function restore(v) {
+  for (const [id, x] of Object.entries(v)) { const e = $(id); if (e) { if (e.type === "checkbox") e.checked = x; else e.value = x; } }
+}
+function before() { // isian pengguna sebelum diganti contoh atau data tersimpan
+  const typed = [...document.querySelectorAll(".reads input,#pairs input")].some((e) => e.value) && !stillDemo();
+  return typed ? { v: values(), demo: "", openId, swapped: true } : undo && undo.swapped ? undo : null;
+}
+
+// ---------------------------------------------------------------- data tersimpan
+const plain = (x) => x && typeof x === "object" && !Array.isArray(x);
+const cleanItem = (x) => plain(x) && typeof x.id === "string" && x.id && typeof x.name === "string" && plain(x.v) && plain(x.sum) && (x.v.std || "ISO286") === "ISO286" ? { // data standar lain dilewati
+  id: x.id.slice(0, 40), name: x.name.slice(0, 60), at: Number(x.at) || 0,
+  v: Object.fromEntries(Object.entries(x.v).filter(([, y]) => typeof y === "string" && y.length <= 200 || y === false)),
+  sum: { label: String(x.sum.label || "").slice(0, 40), conf: Number(x.sum.conf) || 0, pairs: Number(x.sum.pairs) || 1 },
+} : null;
+const readItems = (text) => { const d = JSON.parse(text); return (d && Array.isArray(d.items) ? d.items : []).map(cleanItem).filter(Boolean); };
+function items() { // selalu dibaca ulang, karena tab lain bisa ikut mengubah
+  try { const t = localStorage.getItem(DATA_KEY); return t ? readItems(t) : []; } catch { return []; }
+}
+function keepItems(list) {
+  try { localStorage.setItem(DATA_KEY, JSON.stringify({ app: "NomiPrash", ver: 1, items: list })); return true; } catch { return false; }
+}
+function snapshot(id, name) { // isi formulir tanpa kotak kosong dan tanpa centang bawaan
+  const { r } = last, best = r.candidates[0], m = r.measured;
+  const v = Object.fromEntries(Object.entries(values()).filter(([, x]) => x !== "" && x !== true));
+  const label = r.status === "outside" ? sizeUnit(r.nominal) : best ? `${size(best.nominal)} ${best.fit}` : "";
+  return { id, name, at: Date.now(), v, sum: { label, conf: best && r.status !== "outside" ? best.confidence : 0, pairs: Math.max(m.holes.length, m.shafts.length) } };
+}
+function dataNote(text, undone) {
+  $("data-text").textContent = text;
+  $("data-undo").hidden = !undone;
+  $("data-note").hidden = !text;
+  removed = undone || null;
+}
+let removed = null; // data terakhir yang dihapus, untuk Undo
+const ICON = { rename: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', del: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>' };
+function dataList() {
+  const S = SAY[lang], list = items();
+  $("data-count").textContent = `${list.length}/${MAX_SAVED}`;
+  $("data-none").hidden = !!list.length;
+  $("data-list").hidden = !list.length;
+  $("data-out").disabled = !list.length;
+  $("data-list").replaceChildren(...list.map((x) => { // nama berasal dari pengguna atau file, jadi selalu lewat textContent
+    const li = document.createElement("li"), open = document.createElement("button"), name = document.createElement("b"), info = document.createElement("span");
+    open.type = "button"; open.className = "open"; open.dataset.open = x.id;
+    name.textContent = x.name;
+    const date = x.at ? new Date(x.at).toLocaleDateString(lang === "id" ? "id-ID" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+    info.textContent = [x.sum.label || S.none, x.sum.conf ? pct(x.sum.conf) : "", x.sum.pairs > 1 ? S.counts(x.sum.pairs, x.sum.pairs) : "", date].filter(Boolean).join(", ");
+    open.append(name, info);
+    li.append(open, ...["rename", "del"].map((k) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "tool"; b.dataset[k] = x.id; b.title = S[k]; b.setAttribute("aria-label", `${S[k]}: ${x.name}`);
+      b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+      return b;
+    }));
+    return li;
+  }));
+}
+function openItem(id) {
+  const x = items().find((y) => y.id === id);
+  if (!x) return dataList();
+  const old = before();
+  fill(null);
+  restore(Object.fromEntries(Object.entries(x.v).filter(([k]) => $(k) && $(k).matches("#form input"))));
+  for (const [k, attr] of [["unit", "data-unit"], ...PARTS.flatMap((p) => [[p + "-tool", `data-tool=${p}`], [p + "-wear", `data-wear=${p}`]])]) { // file bisa berisi pilihan yang tidak dikenal
+    const known = [...document.querySelectorAll(`[${attr}]`)].map((b) => b.dataset.unit || b.value);
+    if (!known.includes($(k).value)) $(k).value = k.endsWith("wear") ? "" : known[0];
+  }
+  undo = old; openId = id;
+  update(); save(); go("hasil");
+}
+let renameId = "";
+function askName(id) { // id terisi: ganti nama; kosong: simpan isian sekarang
+  const S = SAY[lang], list = items(), x = list.find((y) => y.id === (id || openId)), best = !id && last.r && last.r.candidates[0];
+  renameId = id || "";
+  if (!id && !x) openId = ""; // data asalnya sudah dihapus
+  $("save-title").textContent = id ? S.rename : (lang === "id" ? ID : EN).saveTitle;
+  $("save-name").value = x ? x.name : best ? `${size(best.nominal)} ${best.fit}` : "";
+  $("save-err").textContent = "";
+  $("save-ok").textContent = !id && x ? S.update : S.keepIt;
+  $("save-new").hidden = !!id || !x;
+  $("save-box").showModal();
+  $("save-name").select();
+}
+function keepName(asNew) {
+  const S = SAY[lang], name = $("save-name").value.trim(), fail = (t) => { $("save-err").textContent = t; };
+  if (!name) return fail(S.nameNeed);
+  let list = items();
+  if (renameId) list = list.map((x) => x.id === renameId ? { ...x, name } : x);
+  else {
+    const id = !asNew && list.some((x) => x.id === openId) ? openId : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), item = snapshot(id, name);
+    if (list.some((x) => x.id === id)) list = list.map((x) => x.id === id ? item : x);
+    else if (list.length >= MAX_SAVED) return fail(S.full50(MAX_SAVED));
+    else list = [item, ...list];
+    if (!keepItems(list)) return fail(S.noStore);
+    openId = id; save();
+    $("saved-note").innerHTML = `${S.saved} <a href="#data">${S.seeData} (${list.length}/${MAX_SAVED})</a>`;
+    $("saved-note").hidden = false;
+    setTimeout(() => $("saved-note").scrollIntoView({ block: "center" })); // di HP letaknya di bawah layar
+  }
+  if (renameId && !keepItems(list)) return fail(S.noStore);
+  $("save-box").close();
+  dataList();
+}
+function toFile() {
+  const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const filename = `nomiprash-data-${day}.json`, data = JSON.stringify({ app: "NomiPrash", copyright: NomiPrash.ABOUT.copyright, ver: 1, items: items() }, null, 1);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function fromFile(file) {
+  const S = SAY[lang];
+  let more = [], total = 0;
+  try { if (file.size <= 5e6) { const text = await file.text(); more = readItems(text); total = JSON.parse(text).items.length; } } catch { /* bukan file NomiPrash */ }
+  if (!more.length) return dataNote(S.badFile);
+  const list = items(), seen = new Set(list.map((x) => x.id)), fresh = [];
+  for (const x of more) if (!seen.has(x.id) && list.length + fresh.length < MAX_SAVED) { seen.add(x.id); fresh.push(x); }
+  if (fresh.length && !keepItems([...fresh, ...list])) return dataNote(S.noStore);
+  dataNote(S.loaded(fresh.length, total - fresh.length));
+  dataList();
+}
+document.querySelectorAll(".keep").forEach((b) => b.addEventListener("click", () => askName("")));
+$("save-form").addEventListener("submit", (e) => { e.preventDefault(); keepName(false); });
+$("save-new").addEventListener("click", () => keepName(true));
+$("save-no").addEventListener("click", () => $("save-box").close());
+$("data-list").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.open) return openItem(b.dataset.open);
+  if (b.dataset.rename) return askName(b.dataset.rename);
+  const list = items(), i = list.findIndex((x) => x.id === b.dataset.del);
+  if (i < 0) return dataList();
+  if (!keepItems(list.filter((x, j) => j !== i))) return dataNote(SAY[lang].noStore);
+  dataNote(SAY[lang].deleted, { item: list[i], i });
+  dataList();
+  $("data-undo").focus();
+});
+$("data-undo").addEventListener("click", () => {
+  if (!removed) return;
+  const list = items();
+  if (list.length >= MAX_SAVED) return dataNote(SAY[lang].full50(MAX_SAVED));
+  list.splice(removed.i, 0, removed.item);
+  if (!keepItems(list)) return dataNote(SAY[lang].noStore);
+  dataNote("");
+  dataList();
+});
+$("data-out").addEventListener("click", toFile);
+$("data-in").addEventListener("click", () => $("data-file").click());
+$("data-file").addEventListener("change", async () => { const f = $("data-file").files[0]; if (f) await fromFile(f); $("data-file").value = ""; });
+addEventListener("storage", (e) => { if (e.key === DATA_KEY) dataList(); });
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ lang, demo, openId, ver: 2, v: values() })); } catch { /* penyimpanan browser boleh tidak ada */ }
+}
+
+function setLang(next) {
+  lang = next;
+  document.documentElement.lang = next;
+  const T = next === "id" ? ID : EN, S = SAY[next];
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T[e.dataset.t]; });
+  for (const l of ["id", "en"]) $("lang-" + l).setAttribute("aria-pressed", String(l === next));
+  $("home").setAttribute("aria-label", S.home);
+  $("theme").setAttribute("aria-label", S.theme);
+  document.querySelectorAll("[data-theme-to]").forEach((b) => { b.title = S[b.dataset.themeTo]; b.setAttribute("aria-label", b.title); });
+  for (const p of PARTS) {
+    for (let i = 1; i <= MAX; i++) { $(`${p}-${i}`).setAttribute("aria-label", `${T[p]}, ${S.read} ${i}`); }
+  }
+  for (let n = 2; n <= PAIRS; n++) {
+    for (const p of PARTS) $(`${p}-p${n}`).setAttribute("aria-label", `${T[p]}, ${S.pair} ${n}`);
+    document.querySelector(`[data-remove="${n}"]`).setAttribute("aria-label", `${S.remove} ${n}`);
+  }
+  $("pair-note").textContent = "";
+  $("menu-open").setAttribute("aria-label", T.menu);
+  tidy();
+  hero();
+  catalogue();
+  dataList();
+}
+function hero() { // dihitung langsung, supaya contoh di beranda selalu sama dengan hasil mesin hitung
+  const ex = EXAMPLES.slide, side = (p, k) => ({ readings: ex[p].map(Number), tool: ex.tools[k], wear: ex.wear });
+  const c = NomiPrash.guess({ hole: side("hole", 0), shaft: side("shaft", 1) }).candidates[0], name = `${size(c.nominal)} ${c.fit}`;
+  $("hero-fit").textContent = name;
+  $("hero-hole").textContent = "Ø" + comma(ex.hole[0]);
+  $("hero-shaft").textContent = "Ø" + comma(ex.shaft[0]);
+  document.querySelectorAll("[data-ex]").forEach((b) => b.querySelectorAll("i").forEach((e, k) => { e.textContent = comma(EXAMPLES[b.dataset.ex][PARTS[k]][0]); }));
+  $("hero-art").ariaLabel = SAY[lang].heroCap(name, pct(c.confidence));
+}
+
+function openMenu(open) {
+  $("nav").classList.toggle("open", open);
+  $("menu-open").setAttribute("aria-expanded", String(open));
+}
+function setView(v, moved) {
+  view = v;
+  document.body.dataset.view = v;
+  openMenu(false);
+  document.querySelectorAll("#nav a").forEach((a) => {
+    if (a.hash === "#" + (v === "hasil" ? "ukur" : v)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  if (last) draw();
+  if (v === "suaian") catalogue();
+  if (v === "data") { dataNote(""); dataList(); }
+  if (!moved) return;
+  scrollTo(0, 0);
+  const h = [...document.querySelectorAll("h1")].find((e) => e.offsetWidth);
+  if (h) h.focus({ preventScroll: true });
+}
+const go = (v) => { if (v !== view) { location.hash = v; setView(v, true); } };
+const fromHash = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "beranda";
+function seeResult() {
+  errors(true);
+  const bad = document.querySelector("#form [aria-invalid=true]") || (last.state === "start" ? $((last.count.hole ? "shaft" : "hole") + "-1") : last.state === "cond" ? document.querySelector(`[data-wear=${$("hole-wear").value ? "shaft" : "hole"}]`) : null);
+  if (!bad) return go("hasil");
+  if (bad.closest("details")) bad.closest("details").open = true;
+  bad.focus();
+}
+
+function fill(name, keepTools) {
+  const ex = EXAMPLES[name];
+  PARTS.forEach((p, k) => {
+    for (let i = 1; i <= MAX; i++) $(`${p}-${i}`).value = comma((ex && ex[p][i - 1]) || "");
+    for (let n = 2; n <= PAIRS; n++) $(`${p}-p${n}`).value = comma((ex && ex.more && ex.more[n - 2] && ex.more[n - 2][k]) || "");
+    shown[p] = 3;
+    if (!keepTools) $(p + "-tool").value = ex ? ex.tools[k] : k ? "outsideMicrometer" : "insideMicrometer";
+    $(p + "-wear").value = ex ? ex.wear : "";
+    $(p + "-max").value = "20";
+  });
+  if (ex) { $("unit").value = ex.unit || "mm"; }
+  pairsShown = 1;
+  demo = name || "";
+  undo = null;
+  openId = "";
+  $("pair-note").textContent = "";
+  $("nominal").value = "";
+  document.querySelectorAll(".fits input").forEach((e) => { e.checked = true; });
+}
+function wipe() { // kosongkan, tetapi bisa diurungkan
+  const old = { v: values(), demo, openId }, wasDemo = stillDemo();
+  fill(null, !wasDemo);
+  if (!wasDemo) undo = old;
+  update(); save();
+  go("ukur");
+  scrollTo(0, 0);
+  if (!phone.matches) $("hole-1").focus({ preventScroll: true });
+}
+
+$("form").addEventListener("submit", (e) => e.preventDefault());
+$("form").addEventListener("input", () => { undo = null; update(); save(); });
+$("form").addEventListener("keydown", (e) => { // Enter pindah ke kotak berikutnya
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  const boxes = [...document.querySelectorAll("#form input:not([type=checkbox])")].filter((x) => x.offsetWidth), to = boxes[boxes.indexOf(e.target) + 1];
+  if (to) to.focus(); else if (phone.matches) seeResult();
+});
+document.querySelectorAll("[data-unit]").forEach((b) => b.addEventListener("click", () => {
+  if ($("unit").value === b.dataset.unit) return;
+  $("unit").value = b.dataset.unit;
+  $("unit").dispatchEvent(new Event("input", { bubbles: true }));
+}));
+$("hole-rest").addEventListener("click", () => { restOpen = !restOpen; tidy(); });
+document.querySelectorAll("[data-wear],[data-tool]").forEach((b) => b.addEventListener("click", () => {
+  const e = $(b.dataset.wear ? b.dataset.wear + "-wear" : b.dataset.tool + "-tool");
+  e.value = b.value;
+  e.dispatchEvent(new Event("input", { bubbles: true }));
+}));
+document.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => {
+  const old = before();
+  fill(b.dataset.ex); undo = old; update(); save(); go("hasil"); }));
+$("form").addEventListener("focusin", (e) => { // sorot posisi ukur di gambar
+  const at = /^(hole|shaft)-([123])$/.exec(e.target.id);
+  for (const p of PARTS) $(p + "-part").dataset.on = at && at[1] === p ? at[2] : "";
+});
+document.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", () => {
+  if (a.dataset.go === "many") pairsShown = Math.max(5, pairsShown); else if (![...document.querySelectorAll("#pairs input")].some((e) => e.value)) pairsShown = 1;
+  tidy();
+}));
+$("pair-more").addEventListener("click", () => { go("ukur"); $("pair-add").click(); $("pairs-box").scrollIntoView(); });
+$("cat-size").addEventListener("input", catalogue);
+$("cat-list").addEventListener("click", (e) => {
+  const f = e.target.dataset.fit;
+  if (!f) return;
+  catFit = f;
+  catalogue();
+  document.querySelector(`[data-fit="${f}"]`).focus({ preventScroll: true });
+  if (phone.matches) $("cat-card").scrollIntoView({ block: "nearest" });
+});
+$("clear").addEventListener("click", wipe);
+$("note-do").addEventListener("click", () => {
+  if (stillDemo() && !(undo && undo.swapped)) return wipe();
+  if (!undo) return;
+  restore(undo.v); demo = undo.demo; openId = undo.openId || ""; undo = null;
+  update(); save();
+});
+document.querySelectorAll("[data-fits]").forEach((b) => b.addEventListener("click", () => {
+  const pick = b.dataset.fits, list = { all: NomiPrash.FITS, hole: NomiPrash.FITS_HOLE, shaft: [...NomiPrash.FITS_SHAFT, "H7/h6"] }[pick];
+  document.querySelectorAll("#fits input").forEach((e) => { e.checked = list.includes(e.value); });
+  update(); save();
+}));
+for (const p of PARTS) $(p + "-add").addEventListener("click", () => { shown[p]++; tidy(); $(`${p}-${shown[p]}`).focus(); });
+$("pair-add").addEventListener("click", () => { pairsShown++; tidy(); $("hole-p" + pairsShown).focus(); });
+$("pairs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-remove]");
+  if (!b) return;
+  for (const p of PARTS) for (let n = Number(b.dataset.remove); n <= PAIRS; n++) $(`${p}-p${n}`).value = n < PAIRS ? $(`${p}-p${n + 1}`).value : "";
+  pairsShown--;
+  $("pair-note").textContent = "";
+  update(); save();
+  $("pair-add").focus();
+});
+// Tempel dari Excel: tiap baris satu pasangan, kolom dipisah tab atau titik koma.
+$("form").addEventListener("paste", (e) => {
+  const at = /^(hole|shaft)-(?:1|p(\d+))$/.exec(e.target.id), text = e.clipboardData.getData("text");
+  if (!at || !/[\n\t;]/.test(text.trim())) return;
+  e.preventDefault();
+  const first = Number(at[2] || 1), side = PARTS.indexOf(at[1]);
+  // Baris judul seperti "Lubang 1" dilewati: isinya huruf selain satuan yang dipilih.
+  const lines = text.split(/\r?\n/).filter((l) => /\d/.test(l) && !/[a-z]/i.test(l.replace(/(\d)\s*(?:mm|in(?:ch|ci)?)\b/gi, "$1")));
+  lines.slice(0, PAIRS + 1 - first).forEach((line, i) => line.split(/[\t;]/).slice(0, 2 - side).forEach((cell, j) => {
+    const p = PARTS[side + j], n = first + i;
+    if (n === 1) for (let k = 2; k <= MAX; k++) $(`${p}-${k}`).value = "";
+    $(n === 1 ? p + "-1" : `${p}-p${n}`).value = cell.trim();
+  }));
+  demo = "";
+  update(); save();
+  $("pair-note").textContent = lines.length > PAIRS + 1 - first ? SAY[lang].full : "";
+});
+
+const setMore = (open) => $("more").setAttribute("aria-expanded", String(open));
+$("more").addEventListener("click", () => { setMore($("more").getAttribute("aria-expanded") !== "true"); draw(); });
+$("others").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) { setMore(true); choose(Number(b.dataset.i)); }
+});
+for (const l of ["id", "en"]) $("lang-" + l).addEventListener("click", () => { setLang(l); errors(); noteBar(); show(); save(); });
+document.querySelectorAll(".copy").forEach((b) => b.addEventListener("click", async () => {
+  let ok = true;
+  try { await navigator.clipboard.writeText(summary); } catch { ok = false; }
+  b.textContent = ok ? SAY[lang].copied : SAY[lang].copyFail;
+  setTimeout(() => { b.textContent = (lang === "id" ? ID : EN).copy; }, 1800);
+}));
+$("see").addEventListener("click", seeResult);
+$("menu-open").addEventListener("click", () => openMenu(!$("nav").classList.contains("open")));
+$("nav").addEventListener("click", () => openMenu(false));
+addEventListener("keydown", (e) => { if (e.key === "Escape") openMenu(false); });
+addEventListener("hashchange", () => { if (fromHash() !== view) setView(fromHash(), true); });
+
+const nightly = matchMedia("(prefers-color-scheme:dark)");
+function themeText() {
+  const now = document.documentElement.dataset.theme || (nightly.matches ? "dark" : "light");
+  document.querySelectorAll("[data-theme-to]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeTo === now)));
+}
+document.querySelectorAll("[data-theme-to]").forEach((b) => b.addEventListener("click", () => {
+  document.documentElement.dataset.theme = b.dataset.themeTo;
+  try { localStorage.setItem(KEY + "-theme", b.dataset.themeTo); } catch { /* boleh tidak ada */ }
+}));
+nightly.addEventListener("change", themeText);
+const themeWatch = new MutationObserver(themeText);
+themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+try {
+  const theme = localStorage.getItem(KEY + "-theme");
+  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  const old = JSON.parse(localStorage.getItem(KEY));
+  if (old) {
+    lang = old.lang === "en" ? "en" : "id"; restore(old.v);
+    // Versi lama memilih "Tidak yakin" sendiri. Minta pengguna memilih ulang.
+    if (old.ver !== 2) for (const p of PARTS) if ($(p + "-wear").value === "unknown") $(p + "-wear").value = "";
+    demo = EXAMPLES[old.demo] ? old.demo : ""; openId = old.openId || ""; }
+} catch { /* mulai dari kosong */ }
+themeText();
+setView(fromHash());
+setLang(lang);
+update();
+const sizeWatch = new ResizeObserver(() => { draw(); if (view === "suaian") catalogue(); });
+sizeWatch.observe($("chart"));
+sizeWatch.observe($("cat-chart"));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+NomiPrash
+Copyright 2026 M.Prash
+https://github.com/mprsh19
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+If you redistribute NomiPrash or a modified version of it, the Apache License
+requires you to keep the copyright notices and this NOTICE file, and to state
+which files you changed.
+
+The licence covers the code. It does not grant rights to the name "NomiPrash"
+or its logo (section 6), beyond describing where the work came from.
+
+------------------------------------------------------------------------
+Third-party files included in this repository
+
+fonts/jost-latin-wght-normal.woff2
+  Copyright 2020 The Jost Project Authors
+  SIL Open Font License 1.1, see fonts/OFL-Jost.txt
+
+fonts/instrument-sans-latin-wght-normal.woff2
+  Copyright 2022 The Instrument Sans Project Authors
+  SIL Open Font License 1.1, see fonts/OFL-InstrumentSans.txt
+
+fonts/spline-sans-mono-latin-wght-normal.woff2
+  Copyright 2022 The Spline Sans Mono Project Authors
+  SIL Open Font License 1.1, see fonts/OFL-SplineSansMono.txt
