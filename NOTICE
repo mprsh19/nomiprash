@@ -25,3 +25,15 @@ fonts/instrument-sans-latin-wght-normal.woff2
 fonts/spline-sans-mono-latin-wght-normal.woff2
   Copyright 2022 The Spline Sans Mono Project Authors
   SIL Open Font License 1.1, see fonts/OFL-SplineSansMono.txt
+
+latar/*.webp
+  Silhouettes made from real photographs on Wikimedia Commons, each in the
+  public domain or dedicated to it (CC0 1.0). No attribution is required;
+  the sources are listed for reference:
+  jangka-sorong       Calibro con rondella 1.jpg, Cav, public domain
+  mikrometer          Микрометр.jpg, Artemka, public domain
+  mikrometer-3-titik  3 point micrometer.jpg, Rrudzik, CC0
+  roda-gigi           Gears on Tide Predicting Machine No. 2-2.jpg, Steven Fine, CC0
+  dial-indicator      DigimaticIndicator.jpg, Huugo, CC0
+  mikrometer-dalam    Inner micrometer.jpg, Rrudzik, CC0
+  bearing             DISASSEMBLED BALL BEARING - NARA - 17420885.jpg, NASA, public domain

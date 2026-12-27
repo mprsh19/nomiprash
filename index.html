@@ -162,6 +162,17 @@ dialog{width:min(420px,calc(100vw - 32px));padding:20px;border:1px solid var(--e
 .about{display:grid;gap:16px;max-width:66ch;font-size:17px;line-height:1.65}
 footer{border-top:1px solid var(--rule)}footer a{color:inherit}footer p{padding:16px 16px 0;max-width:1240px;margin:auto;font-size:14px;color:var(--soft)}
 
+/* Latar beranda: siluet dari foto asli (sumber foto di NOTICE) */
+.latar{position:fixed;inset:auto 0 0;z-index:-1;--t:min(44vh,68vw);height:var(--t);overflow:hidden;pointer-events:none;opacity:.1}
+.latar div{display:flex;align-items:flex-end;width:max-content;height:100%}
+.latar img{flex:none;width:auto;height:calc(var(--t)*var(--h));margin-right:max(11vw,70px)}
+:root[data-theme=dark] .latar img{filter:invert(1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .latar img{filter:invert(1)}}
+@media(prefers-reduced-motion:no-preference){.latar div{animation:latar 215s linear infinite}}
+@keyframes latar{to{transform:translateX(-50%)}}
+body:not([data-view=beranda]) .latar{display:none}
+@media print{.latar{display:none}}
+
 /* Satu tampilan aktif pada satu waktu */
 body:not([data-view=beranda]) .v-beranda,body:not([data-view=panduan]) .v-panduan,body:not([data-view=suaian]) .v-suaian,body:not([data-view=tentang]) .v-tentang,body:not([data-view=data]) .v-data,body:not([data-view=ukur],[data-view=hasil]) :is(#form,.dock){display:none!important}
 /* HP: input satu layar, hasil di layar berikutnya */
@@ -197,6 +208,7 @@ body:not([data-view=beranda]) .v-beranda,body:not([data-view=panduan]) .v-pandua
 </style>
 </head>
 <body data-view="beranda">
+<div class="latar" aria-hidden="true"><div><img src="latar/jangka-sorong.webp" width="211" height="640" style="--h:1.00" alt=""><img src="latar/mikrometer.webp" width="1058" height="470" style="--h:0.73" alt=""><img src="latar/mikrometer-3-titik.webp" width="113" height="600" style="--h:0.94" alt=""><img src="latar/roda-gigi.webp" width="541" height="540" style="--h:0.84" alt=""><img src="latar/dial-indicator.webp" width="164" height="640" style="--h:1.00" alt=""><img src="latar/mikrometer-dalam.webp" width="1061" height="400" style="--h:0.62" alt=""><img src="latar/bearing.webp" width="674" height="500" style="--h:0.78" alt=""><img src="latar/jangka-sorong.webp" width="211" height="640" style="--h:1.00" alt=""><img src="latar/mikrometer.webp" width="1058" height="470" style="--h:0.73" alt=""><img src="latar/mikrometer-3-titik.webp" width="113" height="600" style="--h:0.94" alt=""><img src="latar/roda-gigi.webp" width="541" height="540" style="--h:0.84" alt=""><img src="latar/dial-indicator.webp" width="164" height="640" style="--h:1.00" alt=""><img src="latar/mikrometer-dalam.webp" width="1061" height="400" style="--h:0.62" alt=""><img src="latar/bearing.webp" width="674" height="500" style="--h:0.78" alt=""></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="g-clearance" viewBox="0 0 72 48"><path class="wall" d="M2 2h50v11H2zM2 35h50v11H2z"/><path class="rod" d="M14 18h56v12H14z"/></symbol>
   <symbol id="g-transition" viewBox="0 0 72 48"><path class="wall" d="M2 2h50v11H2zM2 35h50v11H2z"/><path class="rod" d="M14 15h56v18H14z"/><path class="ghost" d="M14 10h56v28H14z"/></symbol>
